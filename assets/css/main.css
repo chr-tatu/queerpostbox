@@ -279,3 +279,9 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Visible keyboard focus everywhere (mouse clicks don't trigger it) */
+:focus-visible {
+  outline: 3px solid var(--color-lavender-dark);
+  outline-offset: 2px;
+}

@@ -2,8 +2,9 @@
 let currentPostcard = null;
 let isFlipped = false;
 let lastScrollY = window.scrollY;
-let scrollDirection = 'down';
 let currentHoveredItem = null;
+let ignoreNextPopstate = false;
+let lastFocusBeforeDialog = null;
 let currentAudio = null;
 let isAudioPlaying = false;
 
@@ -11,6 +12,9 @@ let isAudioPlaying = false;
 let postcardModal, replyModal, sendModal, cardContainer;
 let frontImg, backImg, numberEl;
 let postcardItems;
+
+// URL of the grid page (where the modal returns to)
+const GRID_URL = '/';
 
 // ==================
 // Country Filter
@@ -40,10 +44,12 @@ function initFilters() {
 
     if (activeCountries.length === 0) {
       clearBtn.classList.add('active');
+      clearBtn.setAttribute('aria-pressed', 'true');
       countryBtn.classList.remove('has-selection');
       clearFilter();
     } else {
       clearBtn.classList.remove('active');
+      clearBtn.setAttribute('aria-pressed', 'false');
       countryBtn.classList.add('has-selection');
       postcardItems.forEach(item => {
         if (activeCountries.includes(item.dataset.country)) {
@@ -52,19 +58,25 @@ function initFilters() {
           item.classList.add('filtered-out');
         }
       });
+      document.dispatchEvent(new CustomEvent('qp:layoutchange'));
     }
   }
 
   filterOptions.forEach(option => {
     option.addEventListener('click', () => {
       option.classList.toggle('active');
+      option.setAttribute('aria-pressed', option.classList.contains('active'));
       applyCountryFilter();
     });
   });
 
   clearBtn.addEventListener('click', () => {
-    filterOptions.forEach(o => o.classList.remove('active'));
+    filterOptions.forEach(o => {
+      o.classList.remove('active');
+      o.setAttribute('aria-pressed', 'false');
+    });
     clearBtn.classList.add('active');
+    clearBtn.setAttribute('aria-pressed', 'true');
     countryBtn.classList.remove('has-selection');
     clearFilter();
   });
@@ -82,37 +94,54 @@ function initFilters() {
   }, { capture: true });
 }
 
-function filterByCountry(country) {
-  const items = document.querySelectorAll('.postcard-item');
-  items.forEach(item => {
-    if (item.dataset.country === country) {
-      item.classList.remove('filtered-out');
-    } else {
-      item.classList.add('filtered-out');
-    }
-  });
-}
-
 function clearFilter() {
   const items = document.querySelectorAll('.postcard-item');
   items.forEach(item => item.classList.remove('filtered-out'));
+  document.dispatchEvent(new CustomEvent('qp:layoutchange'));
 }
 
 // ==================
 // Modal Helpers
 // ==================
+// Everything outside the topmost open dialog is made inert, so keyboard and
+// screen-reader users can't wander behind it.
+function updateInert() {
+  const dialogs = [postcardModal, replyModal, sendModal].filter(m => m.classList.contains('active'));
+  const top = dialogs[dialogs.length - 1] || null;
+  const background = [
+    document.querySelector('.site-header'),
+    document.querySelector('.page-content'),
+    document.querySelector('.site-footer'),
+    postcardModal, replyModal, sendModal
+  ];
+  background.forEach(el => {
+    if (!el) return;
+    el.inert = !!top && el !== top;
+  });
+}
+
 function setModalActive(modal, active) {
-  modal.classList.toggle('active', active);
   if (active) {
+    lastFocusBeforeDialog = document.activeElement;
+    modal.classList.add('active');
+    updateInert();
     const focusTarget = modal.querySelector('.reply-close, .send-modal-close, .modal-flip-btn');
     if (focusTarget) focusTarget.focus();
+  } else {
+    if (!modal.classList.contains('active')) return;
+    modal.classList.remove('active');
+    updateInert();
+    if (lastFocusBeforeDialog && document.contains(lastFocusBeforeDialog)) {
+      lastFocusBeforeDialog.focus();
+    }
+    lastFocusBeforeDialog = null;
   }
 }
 
 // ==================
 // Postcard Modal
 // ==================
-function openModal(postcardElement, skipAnimation) {
+function openModal(postcardElement, skipAnimation, fromPopstate) {
   currentPostcard = postcardElement;
   isFlipped = false;
 
@@ -137,13 +166,10 @@ function openModal(postcardElement, skipAnimation) {
 
   // Align UI rows to the visible image width (handles object-fit: contain)
   function updateImgWidth() {
-    if (!frontImg.naturalWidth) return;
-    var nat = frontImg.naturalWidth / frontImg.naturalHeight;
-    var box = frontImg.getBoundingClientRect();
-    var boxRatio = box.width / box.height;
-    var visibleW = boxRatio > nat ? box.height * nat : box.width;
+    var size = QP.visibleImageSize(frontImg);
+    if (!size) return;
     postcardModal.querySelector('.modal-postcard-details')
-      .style.setProperty('--img-width', visibleW + 'px');
+      .style.setProperty('--img-width', size.width + 'px');
   }
   if (frontImg.complete && frontImg.naturalWidth) {
     requestAnimationFrame(updateImgWidth);
@@ -176,8 +202,10 @@ function openModal(postcardElement, skipAnimation) {
     startAudio(postcardElement.dataset.audio);
   }
 
-  // Update URL to real postcard permalink
-  history.pushState({ postcardSlug: postcardElement.dataset.slug }, title, permalink);
+  // Update URL to real postcard permalink (not when restoring from back/forward)
+  if (!fromPopstate) {
+    history.pushState({ postcardSlug: postcardElement.dataset.slug }, title, permalink);
+  }
 
   var details = postcardModal.querySelector('.modal-postcard-details');
 
@@ -185,6 +213,7 @@ function openModal(postcardElement, skipAnimation) {
   if (skipAnimation || !imgEl || reducedMotion) {
     // No animation — just show
     postcardModal.classList.add('active');
+    updateInert();
     var backdrop = postcardModal.querySelector('.modal-backdrop');
     backdrop.style.backdropFilter = 'blur(8px)';
     backdrop.style.webkitBackdropFilter = 'blur(8px)';
@@ -216,6 +245,7 @@ function openModal(postcardElement, skipAnimation) {
   details.style.visibility = 'hidden';
   details.style.opacity = '0';
   postcardModal.classList.add('active');
+  updateInert();
   details.offsetHeight; // force layout
 
   // Measure where the front image actually sits (with buttons affecting layout)
@@ -317,6 +347,10 @@ function openModal(postcardElement, skipAnimation) {
 }
 
 function closeModal(fromPopstate) {
+  // Nothing to close (e.g. Escape pressed on the grid)
+  if (!postcardModal.classList.contains('active') || postcardModal._closing) return;
+  postcardModal._closing = true;
+
   // Close read overlay
   closeReadOverlay();
 
@@ -329,8 +363,15 @@ function closeModal(fromPopstate) {
   var details = postcardModal.querySelector('.modal-postcard-details');
   var sourceEl = currentPostcard;
 
+  // Undo the history entry added by openModal instead of stacking a new one,
+  // so the Back button doesn't fill up with grid entries.
   if (!fromPopstate) {
-    history.pushState(null, '', '/posts.html');
+    if (history.state && history.state.postcardSlug) {
+      ignoreNextPopstate = true;
+      history.back();
+    } else {
+      history.replaceState(null, '', GRID_URL);
+    }
   }
 
   // Try reverse fly animation
@@ -424,6 +465,8 @@ function closeModal(fromPopstate) {
     if (closed) return;
     closed = true;
     postcardModal.classList.remove('active');
+    postcardModal._closing = false;
+    updateInert();
     details.classList.remove('fly-hidden');
     details.style.opacity = '';
     details.style.visibility = '';
@@ -440,6 +483,8 @@ function closeModal(fromPopstate) {
     if (sourceEl) {
       sourceEl.classList.remove('fly-source');
       sourceEl.style.scale = '';
+      var opener = sourceEl.querySelector('.postcard-link');
+      if (opener) opener.focus({ preventScroll: true });
     }
     currentPostcard = null;
     isFlipped = false;
@@ -540,19 +585,10 @@ function updateReadOverlaySize() {
     });
     return;
   }
-  var imgRect = img.getBoundingClientRect();
-  var natRatio = img.naturalWidth / img.naturalHeight;
-  var elemRatio = imgRect.width / imgRect.height;
-  var visW, visH;
-  if (elemRatio > natRatio) {
-    visH = imgRect.height;
-    visW = imgRect.height * natRatio;
-  } else {
-    visW = imgRect.width;
-    visH = imgRect.width / natRatio;
-  }
-  overlay.style.setProperty('--visible-img-width', visW + 'px');
-  overlay.style.setProperty('--visible-img-height', visH + 'px');
+  var size = QP.visibleImageSize(img);
+  if (!size) return;
+  overlay.style.setProperty('--visible-img-width', size.width + 'px');
+  overlay.style.setProperty('--visible-img-height', size.height + 'px');
 }
 
 function toggleReadOverlay() {
@@ -594,48 +630,16 @@ function updateListenButtonState() {
   }
 }
 
-var shareToastTimer = null;
-
 function sharePostcard() {
   if (!currentPostcard) return;
-  var permalink = currentPostcard.dataset.permalink;
-  var title = currentPostcard.dataset.title || '';
-  var url = window.location.origin + permalink;
-
-  if (navigator.share) {
-    navigator.share({ title: title, url: url }).catch(function() {});
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(function() {
-      showShareToast();
-    }).catch(function() {});
-  } else {
-    var ta = document.createElement('textarea');
-    ta.value = url;
-    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try { if (document.execCommand('copy')) showShareToast(); } catch(e) {}
-    document.body.removeChild(ta);
-  }
+  QP.share(window.location.origin + currentPostcard.dataset.permalink,
+    currentPostcard.dataset.title || '');
 }
 
-function showShareToast() {
-  var toast = document.getElementById('share-toast');
-  if (!toast) return;
-  toast.textContent = 'Link copied!';
-  toast.classList.add('visible');
-  clearTimeout(shareToastTimer);
-  shareToastTimer = setTimeout(function() {
-    toast.classList.remove('visible');
-    toast.textContent = '';
-  }, 2500);
-}
-
-function openModalBySlug(slug) {
-  const postcardElement = document.querySelector('[data-slug="' + slug + '"]');
+function openModalBySlug(slug, fromPopstate) {
+  const postcardElement = Array.from(postcardItems).find(item => item.dataset.slug === slug);
   if (postcardElement) {
-    openModal(postcardElement, true);
+    openModal(postcardElement, true, fromPopstate);
   }
 }
 
@@ -729,8 +733,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Browser back/forward
   window.addEventListener('popstate', function(event) {
+    if (ignoreNextPopstate) {
+      ignoreNextPopstate = false;
+      return;
+    }
     if (event.state && event.state.postcardSlug) {
-      openModalBySlug(event.state.postcardSlug);
+      if (!postcardModal.classList.contains('active')) {
+        openModalBySlug(event.state.postcardSlug, true);
+      }
     } else {
       closeModal(true);
     }
@@ -761,17 +771,51 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // ==================
-  // Scroll Inertia Effect
+  // Card positions cache
   // ==================
+  // Scroll and hover effects need each card's centre. Measuring every card on
+  // every animation frame forces a layout per card, which gets slow with
+  // hundreds of postcards, so positions are measured once (in page
+  // coordinates) and refreshed only when the layout actually changes.
+  var grid = document.getElementById('postcard-grid');
+  var allItems = Array.from(postcardItems);
+  var cardOffsets = new Array(allItems.length).fill(0);
+  var cardRandomFactors = allItems.map(function() { return 0.6 + Math.random() * 0.8; }); // 0.6 to 1.4
+  var cardCenters = [];      // [{ x, y }] in page coordinates, null if hidden
+  var positionsDirty = true;
 
-  // Each card tracks its own offset that lags behind scroll
-  var cardOffsets = new Array(postcardItems.length);
-  var cardRandomFactors = new Array(postcardItems.length);
-  for (var ci = 0; ci < cardOffsets.length; ci++) {
-    cardOffsets[ci] = 0;
-    cardRandomFactors[ci] = 0.6 + Math.random() * 0.8; // 0.6 to 1.4
+  function measureCards() {
+    var scrollX = window.scrollX;
+    var scrollY = window.scrollY;
+    cardCenters = allItems.map(function(item, i) {
+      if (item.classList.contains('filtered-out')) return null;
+      var rect = item.getBoundingClientRect();
+      // Remove the inertia offset currently applied so we cache the resting spot
+      return {
+        x: rect.left + rect.width / 2 + scrollX,
+        y: rect.top + rect.height / 2 + scrollY - cardOffsets[i],
+        h: rect.height
+      };
+    });
+    positionsDirty = false;
   }
 
+  function invalidatePositions() { positionsDirty = true; }
+  window.addEventListener('resize', invalidatePositions);
+  document.addEventListener('qp:layoutchange', invalidatePositions);
+  if ('ResizeObserver' in window) {
+    // Fires when lazy-loaded images change the grid's height
+    new ResizeObserver(invalidatePositions).observe(grid);
+  } else {
+    window.addEventListener('load', invalidatePositions);
+  }
+
+  // Effects are decorative: skip them for people who prefer reduced motion
+  var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ==================
+  // Scroll Inertia Effect
+  // ==================
   var scrollDelta = 0;
   var inertiaRunning = false;
 
@@ -780,6 +824,7 @@ document.addEventListener('DOMContentLoaded', function() {
     scrollDelta += currentY - lastScrollY;
     lastScrollY = currentY;
 
+    if (reducedMotionQuery.matches) return;
     if (!inertiaRunning) {
       inertiaRunning = true;
       requestAnimationFrame(tickInertia);
@@ -787,39 +832,45 @@ document.addEventListener('DOMContentLoaded', function() {
   }, { passive: true });
 
   function tickInertia() {
+    if (positionsDirty) measureCards();
+
     var anyMoving = false;
+    var viewTop = window.scrollY;
+    var viewHeight = window.innerHeight;
+    var viewCenter = viewTop + viewHeight / 2;
+    var margin = viewHeight; // also animate cards just outside the viewport
 
-    postcardItems.forEach(function(item, i) {
-      if (item.classList.contains('filtered-out')) {
-        cardOffsets[i] = 0;
-        item.style.transform = '';
-        return;
+    // Read phase is done (cache only); below we only write styles.
+    for (var i = 0; i < allItems.length; i++) {
+      var item = allItems[i];
+      var pos = cardCenters[i];
+
+      if (!pos || pos.y + pos.h / 2 < viewTop - margin || pos.y - pos.h / 2 > viewTop + viewHeight + margin) {
+        // Hidden or far off-screen: no animation needed
+        if (cardOffsets[i] !== 0) {
+          cardOffsets[i] = 0;
+          item.style.transform = '';
+        }
+        continue;
       }
 
-      // Push offset by scroll delta, scaled by card's viewport position
       // Cards further from viewport center get more lag
-      var rect = item.getBoundingClientRect();
-      var viewCenter = window.innerHeight / 2;
-      var cardCenter = rect.top + rect.height / 2;
-      var distFromCenter = Math.abs(cardCenter - viewCenter) / viewCenter;
-      var lagFactor = 0.4 + distFromCenter * 0.6; // 0.4 to 1.0
+      var distFromCenter = Math.abs(pos.y - viewCenter) / (viewHeight / 2);
+      var lagFactor = 0.4 + Math.min(distFromCenter, 1) * 0.6; // 0.4 to 1.0
 
-      cardOffsets[i] += scrollDelta * lagFactor * cardRandomFactors[i] * 0.7;
+      var offset = cardOffsets[i] + scrollDelta * lagFactor * cardRandomFactors[i] * 0.7;
+      offset = Math.max(-50, Math.min(50, offset)); // clamp
+      offset *= 0.9; // ease back toward 0 ("catching up" feel)
 
-      // Clamp
-      cardOffsets[i] = Math.max(-50, Math.min(50, cardOffsets[i]));
-
-      // Lerp back toward 0 (this creates the "catching up" feel)
-      cardOffsets[i] *= 0.9;
-
-      if (Math.abs(cardOffsets[i]) > 0.3) {
-        item.style.transform = 'translateY(' + cardOffsets[i].toFixed(1) + 'px)';
+      if (Math.abs(offset) > 0.3) {
+        cardOffsets[i] = offset;
+        item.style.transform = 'translateY(' + offset.toFixed(1) + 'px)';
         anyMoving = true;
-      } else {
+      } else if (cardOffsets[i] !== 0) {
         cardOffsets[i] = 0;
         item.style.transform = '';
       }
-    });
+    }
 
     scrollDelta = 0;
 
@@ -833,58 +884,33 @@ document.addEventListener('DOMContentLoaded', function() {
   // ==================
   // Neighbor Displacement on Hover
   // ==================
-  var grid = document.getElementById('postcard-grid');
-  var allItems = Array.from(postcardItems);
-
   function clearNeighborShifts() {
     allItems.forEach(function(item) {
-      item.style.translate = '';
-    });
-  }
-
-  function getVisibleItems() {
-    return allItems.filter(function(item) {
-      return !item.classList.contains('filtered-out');
+      if (item.style.translate) item.style.translate = '';
     });
   }
 
   function shiftNeighbors(hoveredItem) {
-    var hoveredRect = hoveredItem.getBoundingClientRect();
-    var hCx = hoveredRect.left + hoveredRect.width / 2;
-    var hCy = hoveredRect.top + hoveredRect.height / 2;
-    var visible = getVisibleItems();
+    if (positionsDirty) measureCards();
+    var h = cardCenters[allItems.indexOf(hoveredItem)];
+    if (!h) return;
 
-    visible.forEach(function(item) {
-      if (item === hoveredItem) return;
-      var rect = item.getBoundingClientRect();
-      var cx = rect.left + rect.width / 2;
-      var cy = rect.top + rect.height / 2;
-      var dx = cx - hCx;
-      var dy = cy - hCy;
+    allItems.forEach(function(item, i) {
+      var pos = cardCenters[i];
+      if (item === hoveredItem || !pos) return;
+      var dx = pos.x - h.x;
+      var dy = pos.y - h.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist === 0) return;
-
-      // Normalize direction (away from hovered)
-      var ux = dx / dist;
-      var uy = dy / dist;
+      if (dist === 0 || dist >= 750) return;
 
       // Strength tiers: immediate neighbors get strong push, farther ones lighter
-      var strength = 0;
-      if (dist < 250) {
-        strength = 8;
-      } else if (dist < 500) {
-        strength = 4;
-      } else if (dist < 750) {
-        strength = 2;
-      }
-
-      if (strength > 0) {
-        item.style.translate = (ux * strength).toFixed(1) + 'px ' + (uy * strength).toFixed(1) + 'px';
-      }
+      var strength = dist < 250 ? 8 : dist < 500 ? 4 : 2;
+      item.style.translate = (dx / dist * strength).toFixed(1) + 'px ' + (dy / dist * strength).toFixed(1) + 'px';
     });
   }
 
   grid.addEventListener('mouseover', function(e) {
+    if (reducedMotionQuery.matches) return;
     var item = e.target.closest('.postcard-item');
     if (!item) {
       // Cursor is over grid gaps — clear displacement

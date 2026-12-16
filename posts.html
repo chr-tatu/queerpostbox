@@ -1,31 +1,33 @@
 ---
 layout: posts
 title: All Postcards
+permalink: /
+redirect_from: /posts.html
 include_modals: true
 ---
 
 <div class="landing-layout">
   <aside class="sidebar">
     <div class="filters">
-      <button class="filter-clear active">All postcards</button>
-      <button class="filter-name" data-filter="country" aria-expanded="false" aria-controls="country-options">
+      <button type="button" class="filter-clear active" aria-pressed="true">All postcards</button>
+      <button type="button" class="filter-name" data-filter="country" aria-expanded="false" aria-controls="country-options">
         <span class="filter-label">Country</span>
         <svg class="filter-arrow" width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 1L6 6L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
-      <div class="filter-options" id="country-options" role="listbox">
+      <div class="filter-options" id="country-options" role="group" aria-label="Filter by country">
         {% assign posts_with_country = site.posts | where_exp: "post", "post.country" %}
         {% assign used_codes = posts_with_country | map: "country" | uniq %}
         {% for entry in site.data.countries %}
           {% if used_codes contains entry.code %}
-            <button class="filter-option" role="option" data-country="{{ entry.code }}">{{ entry.name }}</button>
+            <button type="button" class="filter-option" aria-pressed="false" data-country="{{ entry.code }}">{{ entry.name }}</button>
           {% endif %}
         {% endfor %}
       </div>
     </div>
 
-    <button class="send-postcard-btn" aria-label="Send postcard">
+    <button type="button" class="send-postcard-btn" aria-label="Send postcard" aria-haspopup="dialog">
       <img class="send-icon" src="{{ '/assets/icons/postcard.svg' | relative_url }}" alt="" aria-hidden="true">
       <span class="send-label">Send<span class="send-label-suffix"> postcard</span></span>
     </button>
@@ -40,7 +42,9 @@ include_modals: true
       {% if post_index <= 3 %}
         {% assign is_new = true %}
       {% endif %}
+      {% comment %}Oldest postcard is #1; `number:` in front matter pins it (same rule as _layouts/postcard.html){% endcomment %}
       {% assign post_number = total_posts | minus: post_index | plus: 1 %}
+      {% if post.number %}{% assign post_number = post.number %}{% endif %}
       <div class="postcard-item"
            data-index="{{ post_index }}"
            data-slug="{{ post.slug }}"
@@ -57,18 +61,18 @@ include_modals: true
             <span>New!</span>
           </div>
         {% endif %}
-        <div class="postcard-link">
+        <button type="button" class="postcard-link" aria-haspopup="dialog" aria-label="Open postcard #{{ post_number }}: {{ post.title | escape }}">
           {% if post.image-front %}
             <img src="{{ post.image-front | relative_url }}"
-                 alt="{{ post.title }}"
+                 alt=""
                  class="postcard-image"
                  loading="lazy"
                  data-front="{{ post.image-front | relative_url }}"
                  data-back="{{ post.image-back | relative_url }}">
           {% else %}
-            <div class="postcard-placeholder">No Image</div>
+            <span class="postcard-placeholder">No Image</span>
           {% endif %}
-        </div>
+        </button>
       </div>
     {% endfor %}
   </div>

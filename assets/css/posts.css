@@ -303,9 +303,31 @@
   z-index: var(--z-postcard-hover);
 }
 
+.postcard-item:has(.postcard-link:focus-visible) {
+  scale: 1.04;
+  box-shadow: 0 6px 16px rgba(84, 65, 171, 0.35);
+  z-index: var(--z-postcard-hover);
+}
+
+/* The grid card is a <button> so it can be reached and opened by keyboard */
 .postcard-link {
   display: block;
   width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* Inset, because .postcard-item clips anything drawn outside it */
+.postcard-link:focus-visible {
+  outline: 3px solid var(--color-lavender-dark);
+  outline-offset: -3px;
+  border-radius: 4px;
 }
 
 .postcard-image {

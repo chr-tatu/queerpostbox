@@ -1,10 +1,22 @@
 name: Jekyll site CI
 
+# Builds and checks every PR. On main, the same build is also deployed to
+# GitHub Pages, so what's live is exactly what CI built (Jekyll 4 + Gemfile
+# plugins). Requires Settings → Pages → Source: "GitHub Actions".
+
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -12,12 +24,40 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ruby/setup-ruby@v1
-      - run: bundle install
-      - name: Build site
-        run: bundle exec jekyll build --future
+        with:
+          bundler-cache: true
+
+      - name: Check build including future-dated postcards
+        run: bundle exec jekyll build --future --destination _site_future
       - name: Validate site (html-proofer)
         run: |
-          bundle exec htmlproofer ./_site \
+          bundle exec htmlproofer ./_site_future \
             --disable-external \
             --no-enforce-https \
             --no-ignore-missing-alt
+
+      - name: Build site for deployment
+        if: github.event_name != 'pull_request'
+        run: bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
