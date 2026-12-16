@@ -23,6 +23,7 @@ jobs:
       pull-requests: read
       issues: read
       id-token: write
+      actions: read # lets Claude read CI results on PRs
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -31,7 +32,10 @@ jobs:
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@beta
+        uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Uses your Claude Pro/Max subscription instead of an API key.
+          # Create it with `claude setup-token` and save it as the repo secret
+          # CLAUDE_CODE_OAUTH_TOKEN (Settings → Secrets and variables → Actions).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 

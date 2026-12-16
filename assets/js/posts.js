@@ -4,6 +4,7 @@ let isFlipped = false;
 let lastScrollY = window.scrollY;
 let currentHoveredItem = null;
 let ignoreNextPopstate = false;
+let pendingReopenSlug = null; // Forward pressed while the close animation runs
 let lastFocusBeforeDialog = null;
 let currentAudio = null;
 let isAudioPlaying = false;
@@ -488,6 +489,12 @@ function closeModal(fromPopstate) {
     }
     currentPostcard = null;
     isFlipped = false;
+
+    if (pendingReopenSlug) {
+      var slug = pendingReopenSlug;
+      pendingReopenSlug = null;
+      openModalBySlug(slug, true);
+    }
   }
 }
 
@@ -738,10 +745,14 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     if (event.state && event.state.postcardSlug) {
-      if (!postcardModal.classList.contains('active')) {
+      if (postcardModal._closing) {
+        // Reopen once the running close animation has finished
+        pendingReopenSlug = event.state.postcardSlug;
+      } else if (!postcardModal.classList.contains('active')) {
         openModalBySlug(event.state.postcardSlug, true);
       }
     } else {
+      pendingReopenSlug = null;
       closeModal(true);
     }
   });
