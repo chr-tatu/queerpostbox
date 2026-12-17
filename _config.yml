@@ -18,12 +18,11 @@
 # You can create any custom variable you would like, and they will be accessible
 # in the templates via {{ site.myvariable }}.
 
-title: queerpostbox
-email: your-email@example.com
-description: >- # this means to ignore newlines until "baseurl:"
-  Write an awesome description for your new site here. You can edit this
-  line in _config.yml. It will appear in your document head meta (for
-  Google search results) and in your feed.xml site description.
+title: Queer Postbox
+email: hello@queerpostbox.com
+# Used by jekyll-seo-tag for the meta description and social previews
+description: Queer stories, on postcards.
+lang: en
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://www.queerpostbox.com" # the base hostname & protocol for your site, e.g. http://example.com
 # twitter_username: jekyllrb
@@ -48,6 +47,12 @@ social:
 # theme: minima
 plugins:
   - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-redirect-from
+
+# jekyll-seo-tag: shown as the site name in social previews
+logo: /assets/icons/favicon.svg
 
 # Post permalink structure
 defaults:
@@ -56,6 +61,8 @@ defaults:
       type: "posts"
     values:
       permalink: /postcards/:slug/
+      # Social preview text for postcards (the image comes from image-front)
+      description: Queer stories, on postcards.
 
 # Exclude from processing.
 # The following items will not be processed, by default.
@@ -65,7 +72,18 @@ defaults:
 # Excluded items can be processed by explicitly listing the directories or
 # their entries' file path in the `include:` list.
 #
-# exclude:
+exclude:
+  - README.md
+  - LICENSE
+  - package.json
+  - package-lock.json
+  - eslint.config.js
+  - .stylelintrc.json
+  - lefthook.yml
+  - mise.toml
+  - .claude/
+  - .github/
+# Default exclusions (kept for reference):
 #   - .sass-cache/
 #   - .jekyll-cache/
 #   - gemfiles/

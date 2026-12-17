@@ -3,25 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>{% if page.title %}{{ page.title }} - {% endif %}{{ site.title }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/icons/favicon.svg' | relative_url }}">
   <link rel="apple-touch-icon" href="{{ '/assets/icons/favicon.svg' | relative_url }}">
-  {% if page.image-front %}
-  <meta property="og:title" content="{{ page.title }}">
-  <meta property="og:description" content="Queer stories, on postcards.">
-  <meta property="og:image" content="{{ site.url }}{{ page.image-front }}">
-  <meta property="og:url" content="{{ site.url }}{{ page.url }}">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Queer Postbox">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ page.title }}">
-  <meta name="twitter:description" content="Queer stories, on postcards.">
-  <meta name="twitter:image" content="{{ site.url }}{{ page.image-front }}">
-  {% endif %}
+  {% comment %}
+    Title, description, canonical URL, Open Graph / Twitter tags and JSON-LD.
+    Postcards get their front image as the share image (see _plugins/postcard_image.rb).
+  {% endcomment %}
+  {% seo %}
+  {% feed_meta %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+  <script src="{{ '/assets/js/shared.js' | relative_url }}" defer></script>
 </head>
 <body>
   {% include header.html %}

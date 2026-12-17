@@ -4,20 +4,29 @@ layout: default
 
 <link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}">
 
-{% assign post_number = 0 %}
-{% for post in site.posts %}
-  {% assign post_number = post_number | plus: 1 %}
-  {% if post.url == page.url %}
-    {% break %}
-  {% endif %}
-{% endfor %}
+{% comment %}
+  Postcard number: oldest postcard is #1, matching posts.html (the grid).
+  Set `number:` in a post's front matter to pin it.
+{% endcomment %}
+{% if page.number %}
+  {% assign post_number = page.number %}
+{% else %}
+  {% assign post_index = 0 %}
+  {% for post in site.posts %}
+    {% assign post_index = post_index | plus: 1 %}
+    {% if post.url == page.url %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+  {% assign post_number = site.posts.size | minus: post_index | plus: 1 %}
+{% endif %}
 
 {% assign country_data = site.data.countries | where: "code", page.country | first %}
 {% assign country_name = country_data.name | default: page.country %}
 
 <div class="postcard-page">
   <aside class="postcard-sidebar">
-    <a href="{{ '/posts.html' | relative_url }}" class="postcard-back-link">
+    <a href="{{ '/' | relative_url }}" class="postcard-back-link">
       <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M6 1L1 6L6 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
@@ -66,16 +75,16 @@ layout: default
           {% endif %}
           {% if content != '' %}
           <button class="postcard-viewer-btn postcard-read-btn" style="display:none" aria-label="Read transcript">
-            <img src="{{ '/assets/icons/transcript.svg' | relative_url }}" alt="Read" class="postcard-viewer-icon">
+            <img src="{{ '/assets/icons/transcript.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
           </button>
           {% endif %}
         </div>
         <div class="postcard-viewer-right-btns">
           <button class="postcard-viewer-btn postcard-share-btn" aria-label="Share postcard">
-            <img src="{{ '/assets/icons/share.svg' | relative_url }}" alt="Share" class="postcard-viewer-icon">
+            <img src="{{ '/assets/icons/share.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
           </button>
-          <button class="postcard-viewer-btn postcard-flip-btn" id="flip-btn">
-            <img src="{{ '/assets/icons/flip.svg' | relative_url }}" alt="Flip" class="postcard-viewer-icon">
+          <button class="postcard-viewer-btn postcard-flip-btn" id="flip-btn" aria-label="Flip postcard" aria-pressed="false">
+            <img src="{{ '/assets/icons/flip.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
           </button>
         </div>
       </div>
@@ -83,7 +92,7 @@ layout: default
   </div>
 </div>
 
-<div id="share-toast" role="alert" aria-live="assertive"></div>
+<div id="share-toast" role="status" aria-live="polite"></div>
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
@@ -93,19 +102,15 @@ layout: default
     var readBtn = document.querySelector('.postcard-read-btn');
     var readOverlay = document.getElementById('read-overlay');
     var viewerEl = document.querySelector('.postcard-viewer');
+    var frontImg = document.querySelector('.postcard-viewer-front .postcard-viewer-img');
+    var backImg = document.querySelector('.postcard-viewer-back .postcard-viewer-img');
     var isFlipped = false;
 
     function updateViewerSize() {
-      var img = document.querySelector('.postcard-viewer-front .postcard-viewer-img');
-      if (!img || !img.naturalWidth) return;
-      var rect = img.getBoundingClientRect();
-      var natRatio = img.naturalWidth / img.naturalHeight;
-      var elemRatio = rect.width / rect.height;
-      var visW = elemRatio > natRatio ? rect.height * natRatio : rect.width;
-      if (viewerEl) viewerEl.style.setProperty('--img-width', visW + 'px');
+      var size = QP.visibleImageSize(frontImg);
+      if (size && viewerEl) viewerEl.style.setProperty('--img-width', size.width + 'px');
     }
 
-    var frontImg = document.querySelector('.postcard-viewer-front .postcard-viewer-img');
     if (frontImg) {
       if (frontImg.complete) updateViewerSize();
       else frontImg.addEventListener('load', updateViewerSize);
@@ -116,77 +121,38 @@ layout: default
     });
 
     var shareBtn = document.querySelector('.postcard-share-btn');
-    var shareToast = document.getElementById('share-toast');
-    var shareToastTimer = null;
     if (shareBtn) {
       shareBtn.addEventListener('click', function() {
-        var url = window.location.href;
-        var title = document.title;
-        function showToast() {
-          if (!shareToast) return;
-          shareToast.textContent = 'Link copied!';
-          shareToast.classList.add('visible');
-          clearTimeout(shareToastTimer);
-          shareToastTimer = setTimeout(function() {
-            shareToast.classList.remove('visible');
-            shareToast.textContent = '';
-          }, 2500);
-        }
-        if (navigator.share) {
-          navigator.share({ title: title, url: url }).catch(function() {});
-        } else if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(showToast).catch(function() {});
-        } else {
-          var ta = document.createElement('textarea');
-          ta.value = url;
-          ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
-          document.body.appendChild(ta);
-          ta.focus();
-          ta.select();
-          try { if (document.execCommand('copy')) showToast(); } catch(e) {}
-          document.body.removeChild(ta);
-        }
+        QP.share(window.location.href, document.title);
       });
     }
 
     flipBtn.addEventListener('click', function() {
       isFlipped = !isFlipped;
       container.classList.toggle('flipped', isFlipped);
+      flipBtn.setAttribute('aria-pressed', isFlipped);
       if (listenBtn) listenBtn.style.display = isFlipped ? 'flex' : 'none';
       if (readBtn) readBtn.style.display = isFlipped ? 'flex' : 'none';
       if (!isFlipped) closeReadOverlay();
     });
 
     if (readBtn && readOverlay) {
-      readBtn.addEventListener('click', function() {
-        toggleReadOverlay();
-      });
+      readBtn.addEventListener('click', toggleReadOverlay);
     }
-
-    var backImg = document.querySelector('.postcard-viewer-back .postcard-viewer-img');
 
     function updateReadOverlaySize() {
       if (!readOverlay || !backImg) return;
-      if (!backImg.naturalWidth || !backImg.naturalHeight) {
+      if (!backImg.naturalWidth) {
         backImg.addEventListener('load', function onLoad() {
           backImg.removeEventListener('load', onLoad);
           if (readOverlay.classList.contains('active')) updateReadOverlaySize();
         });
         return;
       }
-      var rect = backImg.getBoundingClientRect();
-      var natRatio = backImg.naturalWidth / backImg.naturalHeight;
-      var elemRatio = rect.width / rect.height;
-      var visW, visH;
-      if (elemRatio > natRatio) {
-        visH = rect.height;
-        visW = rect.height * natRatio;
-      } else {
-        visW = rect.width;
-        visH = rect.width / natRatio;
-      }
-      readOverlay.style.setProperty('--visible-img-width', visW + 'px');
-      readOverlay.style.setProperty('--visible-img-height', visH + 'px');
+      var size = QP.visibleImageSize(backImg);
+      if (!size) return;
+      readOverlay.style.setProperty('--visible-img-width', size.width + 'px');
+      readOverlay.style.setProperty('--visible-img-height', size.height + 'px');
     }
 
     function toggleReadOverlay() {
