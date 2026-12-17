@@ -172,6 +172,7 @@
 
 .postcard-viewer-img {
   width: 100%;
+  height: auto;
   max-height: calc(100vh - 300px);;
   object-fit: contain;
   display: block;
