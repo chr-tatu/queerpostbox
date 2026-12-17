@@ -11,9 +11,9 @@
   {% endcomment %}
   {% seo %}
   {% feed_meta %}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  {% comment %} Fonts are self-hosted (assets/fonts, @font-face in main.css) so no visitor data goes to Google. {% endcomment %}
+  <link rel="preload" href="{{ '/assets/fonts/albert-sans-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ '/assets/fonts/atkinson-hyperlegible-next-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
   <script src="{{ '/assets/js/shared.js' | relative_url }}" defer></script>
 </head>
