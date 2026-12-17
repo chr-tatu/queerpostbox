@@ -26,7 +26,7 @@ const INDEX = '_data/images.json';
 const WIDTHS = [480, 960, 1600];
 const QUALITY = 80;
 // Bump when the settings above change, so every image is re-encoded.
-const VERSION = 1;
+const VERSION = 2;
 
 const oldIndex = existsSync(join(ROOT, INDEX))
   ? JSON.parse(readFileSync(join(ROOT, INDEX), 'utf8'))
@@ -65,7 +65,12 @@ for (const src of sources()) {
     index[key] = old;
     continue;
   }
+  // Phone photos are often stored sideways with an EXIF orientation flag.
+  // Browsers honor it for the original, so the copies must be turned upright
+  // (autoOrient) and their size read after turning.
   const meta = await sharp(buf).metadata();
+  const { width, height } = meta.autoOrient ||
+    (meta.orientation >= 5 ? { width: meta.height, height: meta.width } : meta);
   const folder = basename(dirname(src));
   const name = basename(src, extname(src));
   mkdirSync(join(ROOT, OUT_DIR, folder), { recursive: true });
@@ -74,12 +79,12 @@ for (const src of sources()) {
   if (old) old.srcset.forEach(v => rmSync(join(ROOT, v.src.slice(1)), { force: true }));
 
   const srcset = [];
-  for (const w of widthsFor(meta.width)) {
+  for (const w of widthsFor(width)) {
     const out = `${OUT_DIR}/${folder}/${name}-${w}.webp`;
-    await sharp(buf).resize({ width: w }).webp({ quality: QUALITY, effort: 6 }).toFile(join(ROOT, out));
+    await sharp(buf).autoOrient().resize({ width: w }).webp({ quality: QUALITY, effort: 6 }).toFile(join(ROOT, out));
     srcset.push({ width: w, src: '/' + out });
   }
-  index[key] = { hash, width: meta.width, height: meta.height, srcset };
+  index[key] = { hash, width, height, srcset };
   console.log(`optimized ${src} -> ${srcset.map(v => v.width).join(', ')}w`);
 }
 
