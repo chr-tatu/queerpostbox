@@ -27,6 +27,17 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Small WebP copies of every image in assets/postcards and assets/images.
+      # They are made here on every build, so adding a postcard needs no extra step.
+      - name: Make smaller image versions
+        run: |
+          npm ci --no-audit --no-fund
+          npm run images
 
       - name: Check build including future-dated postcards
         run: bundle exec jekyll build --future --destination _site_future

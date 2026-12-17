@@ -1,0 +1,6 @@
+{%- comment -%}
+  The largest WebP copy of an image from _data/images.json, or the original
+  when it has none. Usage: {% include largest-image.html src=x %}
+{%- endcomment -%}
+{%- assign _img = site.data.images[include.src] -%}
+{%- if _img -%}{{ _img.srcset.last.src | relative_url }}{%- else -%}{{ include.src | relative_url }}{%- endif -%}

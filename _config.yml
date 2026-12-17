@@ -80,6 +80,7 @@ exclude:
   - eslint.config.js
   - .stylelintrc.json
   - lefthook.yml
+  - scripts/
   - mise.toml
   - .claude/
   - .github/

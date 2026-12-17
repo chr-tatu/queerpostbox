@@ -64,11 +64,13 @@ include_modals: true
         <button type="button" class="postcard-link" aria-haspopup="dialog" aria-label="Open postcard #{{ post_number }}: {{ post.title | escape }}">
           {% if post.image-front %}
             <img src="{{ post.image-front | relative_url }}"
+                 {% include srcset.html src=post.image-front sizes="(max-width: 480px) 100vw, (max-width: 1024px) 50vw, 33vw" %}
                  alt=""
                  class="postcard-image"
                  loading="lazy"
-                 data-front="{{ post.image-front | relative_url }}"
-                 data-back="{{ post.image-back | relative_url }}">
+                 decoding="async"
+                 data-front="{% include largest-image.html src=post.image-front %}"
+                 data-back="{% if post.image-back %}{% include largest-image.html src=post.image-back %}{% endif %}">
           {% else %}
             <span class="postcard-placeholder">No Image</span>
           {% endif %}
