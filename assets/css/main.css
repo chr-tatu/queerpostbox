@@ -161,11 +161,16 @@ body {
 
 .footer-nav {
   display: flex;
-  gap: 24px;
+  gap: 8px;
   align-items: center;
 }
 
+/* 44px tall tap target; side padding keeps the visual gap at ~24px */
 .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
   font-family: var(--font-body);
   font-size: 14px;
   letter-spacing: 0.5px;
