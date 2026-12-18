@@ -2,7 +2,7 @@
 layout: default
 title: Privacy Policy
 permalink: /privacy/
-last_updated: 2026-04-04
+last_updated: 2026-12-17
 ---
 
 # Privacy Policy
@@ -20,6 +20,10 @@ Postcards displayed on this site are submitted voluntarily by contributors. By s
 ## Third-party services
 
 This site is hosted on GitHub Pages. GitHub may collect technical information such as IP addresses in server logs. See [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details.
+
+Requests to this site pass through Cloudflare, which provides our domain's DNS and network protection. Cloudflare processes technical information such as IP addresses to deliver and protect the site. See [Cloudflare's Privacy Policy](https://www.cloudflare.com/privacypolicy/) for details.
+
+Fonts are served from this site itself. Your browser does not contact Google Fonts or any other font service.
 
 ## Contact
 
