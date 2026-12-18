@@ -9,3 +9,7 @@ vendor
 .claude/launch.json
 .claude/settings.json
 node_modules/
+
+# Made by `npm run images` during the build
+assets/optimized/
+_data/images.json

@@ -2,10 +2,14 @@
   "name": "queerpostbox",
   "private": true,
   "type": "module",
+  "scripts": {
+    "images": "node scripts/optimize-images.mjs"
+  },
   "devDependencies": {
     "@eslint/js": "^9",
     "eslint": "^9",
     "globals": "^15",
+    "sharp": "^0.35.6",
     "stylelint": "^16",
     "stylelint-config-standard": "^36"
   }

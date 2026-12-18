@@ -50,12 +50,12 @@ layout: default
         <div class="postcard-viewer-container" id="card-container">
           <div class="postcard-viewer-front">
             {% if page.image-front %}
-              <img src="{{ page.image-front | relative_url }}" alt="{{ page.title }} - Front" class="postcard-viewer-img">
+              <img src="{{ page.image-front | relative_url }}" {% include srcset.html src=page.image-front sizes="(max-width: 768px) 100vw, 60vw" %} alt="{{ page.title }} - Front" class="postcard-viewer-img">
             {% endif %}
           </div>
           <div class="postcard-viewer-back">
             {% if page.image-back %}
-              <img src="{{ page.image-back | relative_url }}" alt="{{ page.title }} - Back" class="postcard-viewer-img">
+              <img src="{{ page.image-back | relative_url }}" {% include srcset.html src=page.image-back sizes="(max-width: 768px) 100vw, 60vw" %} alt="{{ page.title }} - Back" class="postcard-viewer-img">
             {% endif %}
             {% if content != '' %}
             <div class="postcard-read-overlay" id="read-overlay">
