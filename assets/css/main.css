@@ -352,24 +352,21 @@ body {
     transition: transform 0.2s ease;
   }
 
-  .logo-subtitle {
-    transition: opacity 0.2s ease;
+  .header-link {
+    font-size: 14px;
+    letter-spacing: 0.5px;
   }
 
   /* Smaller header once the page is scrolled (class set in shared.js).
      height + margin-bottom must stay 110px in total, so the page doesn't jump. */
   .site-header.compact {
-    height: 56px;
-    margin-bottom: 54px;
+    height: 76px;
+    margin-bottom: 34px;
     padding: 6px 16px;
   }
 
   .site-header.compact .logo {
     transform: scale(0.8);
-  }
-
-  .site-header.compact .logo-subtitle {
-    opacity: 0;
   }
 
   .site-footer {
@@ -379,8 +376,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .site-header,
-  .logo,
-  .logo-subtitle {
+  .logo {
     transition: none;
   }
 }
