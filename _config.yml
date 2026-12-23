@@ -61,8 +61,17 @@ defaults:
       type: "posts"
     values:
       permalink: /postcards/:slug/
-      # Social preview text for postcards (the image comes from image-front)
-      description: Queer stories, on postcards.
+      # The description and social preview image come from _plugins/postcard_seo.rb
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      # Social preview image for the homepage, About, etc.
+      image:
+        path: /assets/images/share.png
+        width: 1200
+        height: 630
+        alt: Queer Postbox logo
 
 # Exclude from processing.
 # The following items will not be processed, by default.

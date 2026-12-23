@@ -309,7 +309,7 @@
   z-index: var(--z-postcard-hover);
 }
 
-/* The grid card is a <button> so it can be reached and opened by keyboard */
+/* The grid card is a link to the postcard page, so search engines can follow it; JS opens the modal instead */
 .postcard-link {
   display: block;
   width: 100%;

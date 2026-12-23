@@ -7,6 +7,7 @@ permalink: /about/
 <link rel="stylesheet" href="{{ '/assets/css/about.css' | relative_url }}">
 
 <article class="about-letter">
+  <h1 class="visually-hidden">About {{ site.title }}</h1>
   <div class="letter-accent"></div>
   <header class="letter-header">
     <p class="letter-location">Berlin, June 2026</p>
