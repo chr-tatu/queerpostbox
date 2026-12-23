@@ -135,10 +135,10 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background: transparent;
-  border: none;
+  background: var(--color-white);
+  border: 2px solid var(--color-lavender);
   cursor: pointer;
-  padding: 14px 32px 12px;
+  padding: 12px 30px 10px;
   border-radius: 20px;
   transition: box-shadow 0.3s ease;
 }
@@ -146,7 +146,7 @@
 .send-postcard-btn::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -2px; /* covers the button's own border */
   border-radius: 20px;
   padding: 2px;
   background: conic-gradient(
@@ -188,14 +188,15 @@
   mask-composite: exclude;
   padding: 3px;
   opacity: 0;
-  animation: rainbow-nudge-opacity 120s ease 3s infinite;
+  animation: rainbow-nudge-opacity 30s ease 3s infinite;
 }
 
+/* A 3-second glow at the start of every 30-second cycle */
 @keyframes rainbow-nudge-opacity {
   0%     { opacity: 0;   --rainbow-angle: 0deg; }
-  0.5%   { opacity: 0.5; --rainbow-angle: 60deg; }
-  1.5%   { opacity: 0.5; --rainbow-angle: 240deg; }
-  2.5%   { opacity: 0;   --rainbow-angle: 360deg; }
+  2%     { opacity: 0.5; --rainbow-angle: 60deg; }
+  6%     { opacity: 0.5; --rainbow-angle: 240deg; }
+  10%    { opacity: 0;   --rainbow-angle: 360deg; }
   100%   { opacity: 0;   --rainbow-angle: 360deg; }
 }
 
@@ -643,12 +644,20 @@
 
 /* Down arrow to reply */
 .modal-arrow-down {
-  background: rgba(40, 36, 58, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  background: rgba(40, 36, 58, 0.8);
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 16px;
   border: none;
   cursor: pointer;
   margin-top: 16px;
-  padding: 8px 16px;
-  border-radius: 20px;
+  padding: 8px 20px;
+  border-radius: 22px;
   animation: bounce 2s infinite;
 }
 
@@ -939,13 +948,6 @@
     width: auto;
     padding: 10px 20px;
     z-index: var(--z-send-btn);
-    background: var(--color-white);
-    border-radius: 20px;
-    border: 2px solid var(--color-lavender);
-  }
-
-  .send-label-suffix {
-    display: none;
   }
 
   /* Hide rainbow border on mobile — solid border used instead */

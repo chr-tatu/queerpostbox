@@ -142,7 +142,8 @@ function setModalActive(modal, active) {
 // ==================
 // Postcard Modal
 // ==================
-function openModal(postcardElement, skipAnimation, fromPopstate) {
+// Fill the modal with a postcard. Returns false if it has no image to show.
+function showPostcard(postcardElement) {
   currentPostcard = postcardElement;
   isFlipped = false;
 
@@ -152,9 +153,8 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
   const backSrc = imgEl ? imgEl.dataset.back : '';
   const title = postcardElement.dataset.title || '';
   const number = postcardElement.dataset.number;
-  const permalink = postcardElement.dataset.permalink;
 
-  if (!frontSrc) return;
+  if (!frontSrc) return false;
 
   // Set content — preserve aspect ratio before image loads to prevent layout shift
   frontImg.src = frontSrc;
@@ -197,11 +197,49 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
   // Reset flip state
   cardContainer.classList.remove('flipped');
   updateModalButtons();
+  return true;
+}
 
-  // Auto-play audio if available
-  if (postcardElement.dataset.audio) {
-    startAudio(postcardElement.dataset.audio);
+// Left/right arrow keys: swap the open postcard for its visible neighbour
+function showAdjacentPostcard(step) {
+  const details = postcardModal.querySelector('.modal-postcard-details');
+  // Ignore while the open or close animation is running
+  if (!currentPostcard || postcardModal._closing || details.classList.contains('fly-hidden')) return;
+
+  const items = Array.from(postcardItems).filter(item =>
+    !item.classList.contains('filtered-out') && item.querySelector('.postcard-image'));
+  const next = items[items.indexOf(currentPostcard) + step];
+  if (!next) return;
+
+  const previous = currentPostcard;
+  closeReadOverlay();
+  stopAudio();
+
+  // Start on the front without playing the flip animation
+  cardContainer.style.transition = 'none';
+  showPostcard(next);
+  cardContainer.offsetHeight; // force reflow
+  cardContainer.style.transition = '';
+
+  // The close animation flies back to the hidden grid card, so move that along
+  if (previous.classList.contains('fly-source')) {
+    previous.classList.remove('fly-source');
+    previous.style.scale = '';
+    next.classList.add('fly-source');
+    next.style.scale = '1';
   }
+  next.scrollIntoView({ block: 'center', behavior: 'instant' });
+
+  // Replace instead of push: one Back press still returns to the grid
+  history.replaceState({ postcardSlug: next.dataset.slug }, '', next.dataset.permalink);
+}
+
+function openModal(postcardElement, skipAnimation, fromPopstate) {
+  if (!showPostcard(postcardElement)) return;
+
+  const imgEl = postcardElement.querySelector('.postcard-image');
+  const title = postcardElement.dataset.title || '';
+  const permalink = postcardElement.dataset.permalink;
 
   // Update URL to real postcard permalink (not when restoring from back/forward)
   if (!fromPopstate) {
@@ -375,9 +413,9 @@ function closeModal(fromPopstate) {
     }
   }
 
-  // Try reverse fly animation
-  if (sourceEl && sourceEl.classList.contains('fly-source')) {
-    var sourceImg = sourceEl.querySelector('.postcard-image');
+  // Try reverse fly animation (needs the grid image, which may still be lazy-loading)
+  var sourceImg = sourceEl && sourceEl.querySelector('.postcard-image');
+  if (sourceImg && sourceImg.naturalWidth && sourceEl.classList.contains('fly-source')) {
 
     // Measure where the front image actually renders in the modal
     var modalImg = details.querySelector('.modal-front-img');
@@ -541,7 +579,7 @@ function startAudio(src) {
     updateListenButtonState();
   }).catch(function() {
     if (audio !== currentAudio) return;
-    // Autoplay blocked or file missing — user can click listen to retry
+    // Playback blocked or file missing — user can click listen to retry
     isAudioPlaying = false;
     updateListenButtonState();
   });
@@ -735,6 +773,15 @@ document.addEventListener('DOMContentLoaded', function() {
       } else {
         closeModal();
       }
+    }
+
+    // Leave browser shortcuts such as Alt+Left (Back) alone
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        postcardModal.classList.contains('active') &&
+        !replyModal.classList.contains('active')) {
+      e.preventDefault();
+      showAdjacentPostcard(e.key === 'ArrowRight' ? 1 : -1);
     }
   });
 
