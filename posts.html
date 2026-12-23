@@ -6,6 +6,7 @@ redirect_from: /posts.html
 include_modals: true
 ---
 
+<h1 class="visually-hidden">{{ site.title }}: {{ site.description }}</h1>
 <div class="landing-layout">
   <aside class="sidebar">
     <div class="filters">
@@ -61,11 +62,11 @@ include_modals: true
             <span>New!</span>
           </div>
         {% endif %}
-        <button type="button" class="postcard-link" aria-haspopup="dialog" aria-label="Open postcard #{{ post_number }}: {{ post.title | escape }}">
+        <a href="{{ post.url | relative_url }}" class="postcard-link" aria-haspopup="dialog" aria-label="Open postcard #{{ post_number }}: {{ post.title | escape }}">
           {% if post.image-front %}
             <img src="{{ post.image-front | relative_url }}"
                  {% include srcset.html src=post.image-front sizes="(max-width: 480px) 100vw, (max-width: 1024px) 50vw, 33vw" %}
-                 alt=""
+                 alt="{{ post.title | escape }}"
                  class="postcard-image"
                  loading="lazy"
                  decoding="async"
@@ -74,7 +75,7 @@ include_modals: true
           {% else %}
             <span class="postcard-placeholder">No Image</span>
           {% endif %}
-        </button>
+        </a>
       </div>
     {% endfor %}
   </div>

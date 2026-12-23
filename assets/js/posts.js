@@ -670,7 +670,13 @@ document.addEventListener('DOMContentLoaded', function() {
   // Delegated click handler for postcard grid
   document.getElementById('postcard-grid').addEventListener('click', function(e) {
     const item = e.target.closest('.postcard-item');
-    if (item) openModal(item);
+    if (!item) return;
+    // Cards are real links: let the browser handle "open in new tab/window",
+    // and cards without an image, which have nothing to show in the modal
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!item.querySelector('.postcard-image')) return;
+    e.preventDefault();
+    openModal(item);
   });
 
   // Flip button
