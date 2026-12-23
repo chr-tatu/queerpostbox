@@ -51,6 +51,18 @@
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  // Compact header on scroll (styled for phones only, see main.css). The gap
+  // between the two thresholds stops it flickering around a single point.
+  var header = document.querySelector('.site-header');
+  function updateHeader() {
+    if (window.scrollY > 40) header.classList.add('compact');
+    else if (window.scrollY < 10) header.classList.remove('compact');
+  }
+  if (header) {
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+  }
+
   window.QP = {
     visibleImageSize: visibleImageSize,
     showToast: showToast,

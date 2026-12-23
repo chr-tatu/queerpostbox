@@ -150,6 +150,9 @@ body {
 
 /* Header */
 .site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   position: sticky;
   top: 0;
   z-index: var(--z-header);
@@ -207,6 +210,29 @@ body {
   left: var(--offset-logo-lines-left);
   width: var(--size-logo-lines-w);
   height: var(--size-logo-lines-h);
+}
+
+/* 44px tall tap target */
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--color-gray-5);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.header-link:hover,
+.header-link[aria-current="page"] {
+  color: var(--color-lavender-dark);
+}
+
+.header-link[aria-current="page"] {
+  font-weight: 700;
 }
 
 /* Page content
@@ -316,11 +342,46 @@ body {
   }
 
   .site-header {
+    height: 110px;
     padding: 16px;
+    transition: height 0.2s ease, margin-bottom 0.2s ease, padding 0.2s ease;
+  }
+
+  .logo {
+    transform-origin: left top;
+    transition: transform 0.2s ease;
+  }
+
+  .logo-subtitle {
+    transition: opacity 0.2s ease;
+  }
+
+  /* Smaller header once the page is scrolled (class set in shared.js).
+     height + margin-bottom must stay 110px in total, so the page doesn't jump. */
+  .site-header.compact {
+    height: 56px;
+    margin-bottom: 54px;
+    padding: 6px 16px;
+  }
+
+  .site-header.compact .logo {
+    transform: scale(0.8);
+  }
+
+  .site-header.compact .logo-subtitle {
+    opacity: 0;
   }
 
   .site-footer {
     padding: 32px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .logo,
+  .logo-subtitle {
+    transition: none;
   }
 }
 

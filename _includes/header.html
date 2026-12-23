@@ -5,4 +5,7 @@
     <span class="logo-subtitle">Queer stories, on postcards</span>
     <img class="logo-lines" src="{{ '/assets/lines.svg' | relative_url }}" alt="" aria-hidden="true">
   </a>
+  <nav class="header-nav" aria-label="Main navigation">
+    <a href="{{ '/about/' | relative_url }}" class="header-link"{% if page.url == '/about/' %} aria-current="page"{% endif %}>About</a>
+  </nav>
 </header>
