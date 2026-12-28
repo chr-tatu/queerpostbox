@@ -2,7 +2,7 @@
 layout: default
 ---
 
-<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 {% comment %}
   Postcard number: oldest postcard is #1, matching posts.html (the grid).
