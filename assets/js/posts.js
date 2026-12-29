@@ -212,6 +212,7 @@ function showAdjacentPostcard(step) {
   if (!next) return;
 
   const previous = currentPostcard;
+  QP.stopFlipHint();
   closeReadOverlay();
   stopAudio();
 
@@ -309,6 +310,7 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
     document.body.style.overflow = 'hidden';
     document.body.classList.add('modal-open');
     postcardModal.querySelector('.modal-flip-btn').focus();
+    hintFlip();
     return;
   }
 
@@ -424,6 +426,7 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
     details.style.opacity = '';
     details.classList.remove('fly-hidden');
     postcardModal.querySelector('.modal-flip-btn').focus();
+    hintFlip();
   }
   clone.addEventListener('transitionend', onFlyEnd);
 
@@ -442,6 +445,7 @@ function closeModal(fromPopstate) {
   // Nothing to close (e.g. Escape pressed on the grid)
   if (!postcardModal.classList.contains('active') || postcardModal._closing) return;
   postcardModal._closing = true;
+  QP.stopFlipHint();
 
   // Close read overlay
   closeReadOverlay();
@@ -589,7 +593,14 @@ function closeModal(fromPopstate) {
   }
 }
 
+// Hint that the open card has another side (only if it has one)
+function hintFlip() {
+  if (isFlipped || !currentPostcard || !backImg.getAttribute('src')) return;
+  QP.showFlipHint(cardContainer, postcardModal.querySelector('.modal-flip-btn'));
+}
+
 function flipCard() {
+  QP.stopFlipHint(true);
   closeReadOverlay();
   isFlipped = !isFlipped;
   cardContainer.classList.toggle('flipped', isFlipped);
