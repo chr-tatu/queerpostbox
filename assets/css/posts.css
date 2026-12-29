@@ -1029,9 +1029,11 @@
     padding: 14px 16px;
   }
 
+  /* No frame here: the postcards line up with the logo and the Send button */
   .postcard-grid {
     columns: 2;
-    padding: 12px;
+    padding: 0;
+    box-shadow: none;
   }
 
   .modal-postcard-details {

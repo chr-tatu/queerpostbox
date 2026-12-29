@@ -390,13 +390,14 @@ body {
   /* Smaller header once the page is scrolled (class set in shared.js).
      height + margin-bottom must stay 110px in total, so the page doesn't jump. */
   .site-header.compact {
-    height: 76px;
-    margin-bottom: 34px;
+    height: 72px;
+    margin-bottom: 38px;
     padding: 6px 16px;
   }
 
+  /* Puts the bottom of the icons on the tagline's baseline */
   .site-header.compact .header-right {
-    height: 70px;
+    height: 66px;
   }
 
   .site-header.compact .logo {
