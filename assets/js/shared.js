@@ -51,6 +51,101 @@
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  // Turn a postcard by swiping (touch) or by holding the mouse button and
+  // dragging. The card follows the pointer and settles on the nearest side.
+  //   area:        element that listens for the gesture
+  //   getCard:     returns the element to rotate, or null to ignore the gesture
+  //   isFlipped:   whether the card currently shows its back
+  //   onFlip:      switches the card to its other side
+  // `area` needs `touch-action: pan-y pinch-zoom`, so the browser keeps vertical
+  // scrolling and zooming while sideways swipes come here.
+  var START_DISTANCE = 8;  // px before a press counts as a drag, not a tap
+  var SCREEN_EDGE = 24;    // px left to the phone's own back swipe
+  var FLIP_SHARE = 0.3;    // share of the card's width that turns it over
+  var FLICK_DISTANCE = 30; // px that are enough for a quick swipe,
+  var FLICK_MS = 250;      // meaning one that is over within this time
+  var SETTLE_MS = 300;
+
+  function addFlipGesture(area, options) {
+    var drag = null;
+    var finishSettling = null;
+
+    area.addEventListener('pointerdown', function (e) {
+      drag = null;
+      if (!e.isPrimary || e.button !== 0) return;
+      if (e.pointerType !== 'mouse' &&
+          (e.clientX < SCREEN_EDGE || e.clientX > window.innerWidth - SCREEN_EDGE)) return;
+      drag = { id: e.pointerId, target: e.target, x: e.clientX, y: e.clientY, time: e.timeStamp, active: false };
+    });
+
+    area.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+
+      if (!drag.active) {
+        if (Math.abs(dy) > START_DISTANCE && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+        if (Math.abs(dx) <= START_DISTANCE) return;
+        if (finishSettling) finishSettling();
+        drag.card = options.getCard(drag.target, e.pointerType);
+        if (!drag.card) { drag = null; return; }
+        drag.active = true;
+        drag.width = drag.card.offsetWidth || 1;
+        drag.base = options.isFlipped(drag.card) ? -180 : 0;
+        area.setPointerCapture(e.pointerId);
+      }
+
+      drag.dx = dx;
+      if (!prefersReducedMotion()) {
+        var turn = Math.max(-180, Math.min(180, dx / drag.width * 180));
+        drag.card.style.transition = 'none';
+        drag.card.style.transform = 'rotateY(' + (drag.base + turn) + 'deg)';
+      }
+    });
+
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (!d.active) return;
+
+      var flick = Math.abs(d.dx) > FLICK_DISTANCE && e.timeStamp - d.time < FLICK_MS;
+      var turned = e.type === 'pointerup' && (Math.abs(d.dx) > d.width * FLIP_SHARE || flick);
+      if (turned) options.onFlip(d.card);
+      if (e.type === 'pointerup') swallowClick();
+      if (prefersReducedMotion()) return; // the stylesheet cross-fades instead
+
+      // Settle in the direction of the drag, then hand over to the CSS class
+      var timer;
+      finishSettling = function () {
+        clearTimeout(timer);
+        finishSettling = null;
+        d.card.style.transition = 'none';
+        d.card.style.transform = '';
+        d.card.offsetHeight; // force reflow, so the hand-over isn't animated
+        d.card.style.transition = '';
+      };
+      d.card.style.transition = 'transform ' + SETTLE_MS + 'ms ease-out';
+      d.card.style.transform = 'rotateY(' + (d.base + (turned ? (d.dx > 0 ? 180 : -180) : 0)) + 'deg)';
+      timer = setTimeout(finishSettling, SETTLE_MS + 20);
+    }
+    area.addEventListener('pointerup', end);
+    area.addEventListener('pointercancel', end);
+
+    // Browsers would otherwise start dragging the image itself
+    area.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
+
+  // Letting go after a drag also fires a click, which would open or close a card
+  function swallowClick() {
+    function stop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(function () { window.removeEventListener('click', stop, { capture: true }); }, 50);
+  }
+
   // Compact header on scroll (styled for phones only, see main.css). The gap
   // between the two thresholds stops it flickering around a single point.
   var header = document.querySelector('.site-header');
@@ -67,6 +162,7 @@
     visibleImageSize: visibleImageSize,
     showToast: showToast,
     share: share,
+    addFlipGesture: addFlipGesture,
     prefersReducedMotion: prefersReducedMotion
   };
 })();

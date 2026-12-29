@@ -119,6 +119,13 @@
   transform-style: preserve-3d;
   transition: transform 0.6s cubic-bezier(0.45, 0, 0.25, 1);
   will-change: transform;
+
+  /* Sideways swipes turn the card (QP.addFlipGesture in shared.js);
+     the browser keeps vertical scrolling and pinch zoom */
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .postcard-viewer-front {
@@ -222,6 +229,7 @@
 
 /* Read overlay */
 .postcard-read-overlay {
+  touch-action: pan-y pinch-zoom; /* a scroll area of its own, so it needs this too */
   position: absolute;
   top: 50%;
   left: 50%;
@@ -242,6 +250,8 @@
 }
 
 .postcard-read-overlay.active {
+  user-select: text;
+  -webkit-user-select: text;
   opacity: 1;
   pointer-events: auto;
 }

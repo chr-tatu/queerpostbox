@@ -136,6 +136,18 @@ layout: default
       if (!isFlipped) closeReadOverlay();
     });
 
+    // Swipe or drag sideways to turn the card
+    QP.addFlipGesture(container, {
+      getCard: function(target, pointerType) {
+        if (!backImg) return null;
+        // Leave the mouse free to select text in the transcript
+        if (pointerType === 'mouse' && target.closest('.postcard-read-overlay.active')) return null;
+        return container;
+      },
+      isFlipped: function() { return isFlipped; },
+      onFlip: function() { flipBtn.click(); }
+    });
+
     if (readBtn && readOverlay) {
       readBtn.addEventListener('click', toggleReadOverlay);
     }
