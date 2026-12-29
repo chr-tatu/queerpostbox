@@ -71,8 +71,9 @@
     var finishSettling = null;
 
     area.addEventListener('pointerdown', function (e) {
-      drag = null;
+      // A second finger must not drop a turn in progress: its end resets the card
       if (!e.isPrimary || e.button !== 0) return;
+      drag = null;
       if (e.pointerType !== 'mouse' &&
           (e.clientX < SCREEN_EDGE || e.clientX > window.innerWidth - SCREEN_EDGE)) return;
       drag = { id: e.pointerId, target: e.target, x: e.clientX, y: e.clientY, time: e.timeStamp, active: false };
