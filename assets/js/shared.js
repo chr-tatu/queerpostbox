@@ -139,18 +139,20 @@
   }
 
   // A small tilt of the open card, together with its Flip button, shows that
-  // there is another side. It stops for good once the visitor turns a card;
-  // that is only remembered until the page is closed, nothing is stored.
+  // there is another side. It plays once, and not at all if the visitor has
+  // already turned a card; that is only remembered until the page is closed or
+  // reloaded, nothing is stored.
   var HINT_DELAY = 500;
   var HINT_MS = 1100;
-  var hintLearned = false;
+  var hintDone = false;
   var hintTimer = null;
   var hintAnimations = [];
 
   function showFlipHint(card, button) {
     stopFlipHint();
-    if (hintLearned || prefersReducedMotion() || !card.animate) return;
+    if (hintDone || prefersReducedMotion() || !card.animate) return;
     hintTimer = setTimeout(function () {
+      hintDone = true;
       var timing = { duration: HINT_MS, easing: 'ease-in-out' };
       hintAnimations = [
         card.animate([
@@ -171,7 +173,7 @@
 
   // learned: the visitor turned a card, so the hint has done its job
   function stopFlipHint(learned) {
-    if (learned) hintLearned = true;
+    if (learned) hintDone = true;
     clearTimeout(hintTimer);
     hintAnimations.forEach(function (animation) { animation.cancel(); });
     hintAnimations = [];
