@@ -3,8 +3,8 @@ layout: default
 title: 404 — Page not found
 ---
 
-<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/css/404.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<link rel="stylesheet" href="{{ '/assets/css/404.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 <div class="error-page">
   <a href="{{ '/' | relative_url }}" class="postcard-back-link error-back-link">
