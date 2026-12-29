@@ -234,8 +234,57 @@ function showAdjacentPostcard(step) {
   history.replaceState({ postcardSlug: next.dataset.slug }, '', next.dataset.permalink);
 }
 
+// ==================
+// Turning cards in the grid
+// ==================
+// The grid only holds front images. The back is added the first time someone
+// turns a card, so nothing extra loads for people who just scroll.
+function getGridFlipCard(item) {
+  const existing = item.querySelector('.grid-flip');
+  if (existing) return existing;
+
+  const front = item.querySelector('.postcard-image');
+  if (!front || !front.dataset.back) return null;
+
+  const card = document.createElement('span');
+  card.className = 'grid-flip';
+  front.replaceWith(card);
+  const back = document.createElement('img');
+  back.className = 'grid-flip-back';
+  back.alt = '';
+  back.draggable = false;
+  back.src = front.dataset.back;
+  card.append(front, back);
+  card.offsetHeight; // force layout, so the first turn starts from the front
+  return card;
+}
+
+function isGridCardFlipped(item) {
+  return !!item.querySelector('.grid-flip.flipped');
+}
+
+function resetGridCard(item) {
+  const card = item.querySelector('.grid-flip');
+  if (!card) return;
+  card.style.transition = 'none';
+  card.classList.remove('flipped');
+  item.classList.remove('shows-back');
+  card.offsetHeight; // force reflow
+  card.style.transition = '';
+}
+
 function openModal(postcardElement, skipAnimation, fromPopstate) {
   if (!showPostcard(postcardElement)) return;
+
+  // A card that was turned in the grid opens on its back
+  const startOnBack = isGridCardFlipped(postcardElement);
+  if (startOnBack) {
+    resetGridCard(postcardElement);
+    cardContainer.style.transition = 'none';
+    flipCard();
+    cardContainer.offsetHeight; // force reflow
+    cardContainer.style.transition = '';
+  }
 
   const imgEl = postcardElement.querySelector('.postcard-image');
   const title = postcardElement.dataset.title || '';
@@ -322,6 +371,10 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
 
   // Create a floating clone of the grid image
   var clone = imgEl.cloneNode();
+  if (startOnBack) {
+    clone.removeAttribute('srcset');
+    clone.src = imgEl.dataset.back;
+  }
   clone.className = 'fly-clone';
   clone.style.cssText = 'position:fixed;z-index:2001;border-radius:4px;pointer-events:none;' +
     'object-fit:contain;background:transparent;' +
@@ -709,6 +762,29 @@ document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('postcard-grid').addEventListener('click', function(e) {
     const item = e.target.closest('.postcard-item');
     if (item) openModal(item);
+  });
+
+  // Swipe or drag sideways to turn a card, in the grid and in the modal
+  QP.addFlipGesture(document.getElementById('postcard-grid'), {
+    getCard: target => {
+      const item = target.closest('.postcard-item');
+      return item && getGridFlipCard(item);
+    },
+    isFlipped: card => card.classList.contains('flipped'),
+    onFlip: card => {
+      const flipped = card.classList.toggle('flipped');
+      card.closest('.postcard-item').classList.toggle('shows-back', flipped);
+    }
+  });
+  QP.addFlipGesture(cardContainer, {
+    getCard: (target, pointerType) => {
+      if (!backImg.getAttribute('src')) return null;
+      // Leave the mouse free to select text in the transcript
+      if (pointerType === 'mouse' && target.closest('.modal-read-overlay.active')) return null;
+      return cardContainer;
+    },
+    isFlipped: () => isFlipped,
+    onFlip: flipCard
   });
 
   // Flip button

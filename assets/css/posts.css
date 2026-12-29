@@ -312,6 +312,7 @@
 
 /* The grid card is a <button> so it can be reached and opened by keyboard */
 .postcard-link {
+  perspective: 2400px; /* for turning the card, see .grid-flip */
   display: block;
   width: 100%;
   padding: 0;
@@ -337,6 +338,65 @@
   display: block;
 }
 
+/* Sideways swipes turn a card (QP.addFlipGesture in shared.js);
+   the browser keeps vertical scrolling and pinch zoom */
+.postcard-item,
+.modal-card-container {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Wrapper added around the grid image the first time a card is turned */
+.grid-flip {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease-out;
+}
+
+.grid-flip.flipped {
+  transform: rotateY(-180deg);
+}
+
+.grid-flip .postcard-image,
+.grid-flip-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.grid-flip-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--color-light-2);
+  transform: rotateY(-180deg);
+}
+
+.shows-back .new-badge {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-flip,
+  .grid-flip.flipped,
+  .grid-flip-back {
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .grid-flip-back {
+    opacity: 0;
+  }
+
+  .grid-flip.flipped .grid-flip-back {
+    opacity: 1;
+  }
+}
+
 .postcard-placeholder {
   background: var(--color-light-2);
   height: 200px;
@@ -349,6 +409,7 @@
 
 /* "New!" badge */
 .new-badge {
+  transition: opacity 0.2s ease;
   position: absolute;
   top: 0;
   left: 0;
@@ -604,6 +665,7 @@
 
 /* Read transcript overlay */
 .modal-read-overlay {
+  touch-action: pan-y pinch-zoom; /* a scroll area of its own, so it needs this too */
   position: absolute;
   top: 50%;
   left: 50%;
@@ -623,6 +685,8 @@
 }
 
 .modal-read-overlay.active {
+  user-select: text;
+  -webkit-user-select: text;
   opacity: 1;
   pointer-events: auto;
 }
@@ -658,12 +722,6 @@
   margin-top: 16px;
   padding: 8px 20px;
   border-radius: 22px;
-  animation: bounce 2s infinite;
-}
-
-@keyframes bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
 }
 
 /* ==================== */
