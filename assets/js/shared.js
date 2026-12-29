@@ -90,6 +90,7 @@
         if (finishSettling) finishSettling();
         drag.card = options.getCard(drag.target, e.pointerType);
         if (!drag.card) { drag = null; return; }
+        stopFlipHint(true);
         drag.active = true;
         drag.width = drag.card.offsetWidth || 1;
         drag.base = options.isFlipped(drag.card) ? -180 : 0;
@@ -137,6 +138,47 @@
     area.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
 
+  // A small tilt of the open card, together with its Flip button, shows that
+  // there is another side. It plays once, and not at all if the visitor has
+  // already turned a card; that is only remembered until the page is closed or
+  // reloaded, nothing is stored.
+  var HINT_DELAY = 500;
+  var HINT_MS = 1100;
+  var hintDone = false;
+  var hintTimer = null;
+  var hintAnimations = [];
+
+  function showFlipHint(card, button) {
+    stopFlipHint();
+    if (hintDone || prefersReducedMotion() || !card.animate) return;
+    hintTimer = setTimeout(function () {
+      hintDone = true;
+      var timing = { duration: HINT_MS, easing: 'ease-in-out' };
+      hintAnimations = [
+        card.animate([
+          { transform: 'rotateY(0deg)' },
+          { transform: 'rotateY(-14deg)', offset: 0.35 },
+          { transform: 'rotateY(5deg)', offset: 0.7 },
+          { transform: 'rotateY(0deg)' }
+        ], timing),
+        button.animate([
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(-10deg)', offset: 0.35 },
+          { transform: 'rotate(5deg)', offset: 0.7 },
+          { transform: 'rotate(0deg)' }
+        ], timing)
+      ];
+    }, HINT_DELAY);
+  }
+
+  // learned: the visitor turned a card, so the hint has done its job
+  function stopFlipHint(learned) {
+    if (learned) hintDone = true;
+    clearTimeout(hintTimer);
+    hintAnimations.forEach(function (animation) { animation.cancel(); });
+    hintAnimations = [];
+  }
+
   // Letting go after a drag also fires a click, which would open or close a card
   function swallowClick() {
     function stop(e) {
@@ -164,6 +206,8 @@
     showToast: showToast,
     share: share,
     addFlipGesture: addFlipGesture,
+    showFlipHint: showFlipHint,
+    stopFlipHint: stopFlipHint,
     prefersReducedMotion: prefersReducedMotion
   };
 })();

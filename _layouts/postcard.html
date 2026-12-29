@@ -127,7 +127,10 @@ layout: default
       });
     }
 
+    if (backImg) QP.showFlipHint(container, flipBtn);
+
     flipBtn.addEventListener('click', function() {
+      QP.stopFlipHint(true);
       isFlipped = !isFlipped;
       container.classList.toggle('flipped', isFlipped);
       flipBtn.setAttribute('aria-pressed', isFlipped);
