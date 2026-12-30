@@ -69,7 +69,7 @@ layout: default
       <div class="postcard-viewer-actions">
         <div class="postcard-viewer-accessibility">
           {% if page.audio %}
-          <button class="card-btn postcard-listen-btn" style="display:none">
+          <button class="card-btn postcard-listen-btn" data-audio="{{ page.audio | relative_url }}" aria-label="Listen to postcard">
             <img src="{{ '/assets/icons/action-listen.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
             <span>Listen</span>
           </button>
@@ -138,7 +138,6 @@ layout: default
       isFlipped = !isFlipped;
       container.classList.toggle('flipped', isFlipped);
       flipBtn.setAttribute('aria-pressed', isFlipped);
-      if (listenBtn) listenBtn.style.display = isFlipped ? 'flex' : 'none';
       if (readBtn) readBtn.style.display = isFlipped ? 'flex' : 'none';
       if (!isFlipped) closeReadOverlay();
     });
@@ -154,6 +153,16 @@ layout: default
       isFlipped: function() { return isFlipped; },
       onFlip: function() { flipBtn.click(); }
     });
+
+    if (listenBtn) {
+      var audioPlayer = QP.createAudioPlayer(function(playing) {
+        listenBtn.classList.toggle('playing', playing);
+        listenBtn.setAttribute('aria-label', playing ? 'Stop audio' : 'Listen to postcard');
+      });
+      listenBtn.addEventListener('click', function() {
+        audioPlayer.toggle(listenBtn.dataset.audio);
+      });
+    }
 
     if (readBtn && readOverlay) {
       readBtn.addEventListener('click', toggleReadOverlay);
