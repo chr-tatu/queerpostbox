@@ -308,6 +308,15 @@ body {
   box-shadow: 0 0 0 2px var(--color-lavender), var(--shadow-card-btn);
 }
 
+.card-btn.playing {
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
 .card-btn-icon {
   width: var(--size-icon-action);
   height: var(--size-icon-action);

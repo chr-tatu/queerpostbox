@@ -6,8 +6,7 @@ let currentHoveredItem = null;
 let ignoreNextPopstate = false;
 let pendingReopenSlug = null; // Forward pressed while the close animation runs
 let lastFocusBeforeDialog = null;
-let currentAudio = null;
-let isAudioPlaying = false;
+let audioPlayer; // set in DOMContentLoaded, because shared.js loads after this file
 
 // Cached DOM references (set in DOMContentLoaded)
 let postcardModal, replyModal, sendModal, cardContainer;
@@ -619,67 +618,13 @@ function updateModalButtons() {
   readBtn.style.display = (isFlipped && hasContent) ? 'flex' : 'none';
 }
 
-function handleAudioEnd() {
-  isAudioPlaying = false;
-  updateListenButtonState();
-}
-
-function handleAudioError() {
-  isAudioPlaying = false;
-  currentAudio = null;
-  updateListenButtonState();
-}
-
-function startAudio(src) {
-  stopAudio();
-  currentAudio = new Audio(src);
-  currentAudio.addEventListener('ended', handleAudioEnd);
-  currentAudio.addEventListener('error', handleAudioError);
-  var audio = currentAudio;
-  audio.play().then(function() {
-    if (audio !== currentAudio) return;
-    isAudioPlaying = true;
-    updateListenButtonState();
-  }).catch(function() {
-    if (audio !== currentAudio) return;
-    // Playback blocked or file missing — user can click listen to retry
-    isAudioPlaying = false;
-    updateListenButtonState();
-  });
-}
-
 function stopAudio() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.removeEventListener('ended', handleAudioEnd);
-    currentAudio.removeEventListener('error', handleAudioError);
-    currentAudio.currentTime = 0;
-    currentAudio = null;
-  }
-  isAudioPlaying = false;
-  updateListenButtonState();
+  audioPlayer.stop();
 }
 
 function toggleAudio() {
   if (!currentPostcard || !currentPostcard.dataset.audio) return;
-  if (isAudioPlaying && currentAudio) {
-    currentAudio.pause();
-    isAudioPlaying = false;
-    updateListenButtonState();
-  } else if (currentAudio && currentAudio.src) {
-    var audio = currentAudio;
-    audio.play().then(function() {
-      if (audio !== currentAudio) return;
-      isAudioPlaying = true;
-      updateListenButtonState();
-    }).catch(function() {
-      if (audio !== currentAudio) return;
-      isAudioPlaying = false;
-      updateListenButtonState();
-    });
-  } else {
-    startAudio(currentPostcard.dataset.audio);
-  }
+  audioPlayer.toggle(currentPostcard.dataset.audio);
 }
 
 function updateReadOverlaySize() {
@@ -727,7 +672,7 @@ function closeReadOverlay() {
   readBtn.setAttribute('aria-label', 'Read transcript');
 }
 
-function updateListenButtonState() {
+function updateListenButtonState(isAudioPlaying) {
   const listenBtn = postcardModal.querySelector('.modal-listen-btn');
   if (isAudioPlaying) {
     listenBtn.classList.add('playing');
@@ -763,6 +708,7 @@ document.addEventListener('DOMContentLoaded', function() {
   frontImg = postcardModal.querySelector('.modal-front-img');
   backImg = postcardModal.querySelector('.modal-back-img');
   numberEl = postcardModal.querySelector('.modal-postcard-number');
+  audioPlayer = QP.createAudioPlayer(updateListenButtonState);
 
   postcardItems = document.querySelectorAll('.postcard-item');
 

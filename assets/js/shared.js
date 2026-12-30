@@ -6,13 +6,16 @@
   // Size of the image actually painted inside an <img> using object-fit: contain.
   function visibleImageSize(img) {
     if (!img || !img.naturalWidth || !img.naturalHeight) return null;
-    var rect = img.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
+    // Not getBoundingClientRect: that shrinks while the card is turning
+    var style = getComputedStyle(img);
+    var width = parseFloat(style.width);
+    var height = parseFloat(style.height);
+    if (!width || !height) return null;
     var natRatio = img.naturalWidth / img.naturalHeight;
-    if (rect.width / rect.height > natRatio) {
-      return { width: rect.height * natRatio, height: rect.height };
+    if (width / height > natRatio) {
+      return { width: height * natRatio, height: height };
     }
-    return { width: rect.width, height: rect.width / natRatio };
+    return { width: width, height: width / natRatio };
   }
 
   function showToast(message) {
@@ -45,6 +48,53 @@
       try { if (document.execCommand('copy')) showToast('Link copied!'); } catch {}
       document.body.removeChild(ta);
     }
+  }
+
+  // Plays the voiceover behind a Listen button. onChange(playing) runs as soon as
+  // the visitor taps, so a slow connection doesn't look like a dead button.
+  function createAudioPlayer(onChange) {
+    var audio = null;
+    var playing = false;
+
+    function setPlaying(value) {
+      playing = value;
+      onChange(value);
+    }
+
+    function load(src) {
+      var loaded = new Audio(src);
+      loaded.addEventListener('ended', function () {
+        if (loaded === audio) setPlaying(false);
+      });
+      loaded.addEventListener('error', function () {
+        if (loaded !== audio) return;
+        audio = null; // the next tap tries again
+        setPlaying(false);
+      });
+      return loaded;
+    }
+
+    return {
+      toggle: function (src) {
+        if (playing) {
+          audio.pause();
+          setPlaying(false);
+          return;
+        }
+        if (!audio) audio = load(src);
+        var current = audio;
+        setPlaying(true);
+        current.play().catch(function (error) {
+          // AbortError: paused again before it had loaded
+          if (current === audio && error.name !== 'AbortError') setPlaying(false);
+        });
+      },
+      stop: function () {
+        if (audio) audio.pause();
+        audio = null;
+        setPlaying(false);
+      }
+    };
   }
 
   function prefersReducedMotion() {
@@ -205,6 +255,7 @@
     visibleImageSize: visibleImageSize,
     showToast: showToast,
     share: share,
+    createAudioPlayer: createAudioPlayer,
     addFlipGesture: addFlipGesture,
     showFlipHint: showFlipHint,
     stopFlipHint: stopFlipHint,

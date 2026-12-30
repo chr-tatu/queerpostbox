@@ -602,16 +602,6 @@
   margin-left: auto;
 }
 
-/* Listen button playing state */
-.modal-listen-btn.playing {
-  animation: pulse-glow 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-
 /* Read transcript overlay */
 .modal-read-overlay {
   touch-action: pan-y pinch-zoom; /* a scroll area of its own, so it needs this too */
