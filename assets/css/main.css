@@ -312,9 +312,11 @@ button,
   background: var(--color-gray-1);
 }
 
-/* On: the audio is playing or the transcript is open */
+/* On: the audio is playing or the transcript is open.
+   Hinting: points at Flip for a moment (showFlipHint in shared.js) */
 .card-btn.playing,
-.card-btn.reading {
+.card-btn.reading,
+.card-btn.hinting {
   box-shadow: 0 0 0 2px var(--color-lavender), var(--shadow-card-btn);
 }
 
