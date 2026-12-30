@@ -5,9 +5,14 @@ permalink: /privacy/
 last_updated: 2026-12-30
 ---
 
+<link rel="stylesheet" href="{{ '/assets/css/privacy.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+
+<div class="privacy-page" markdown="1">
+
 # Privacy Policy
 
-**Last updated:** {{ page.last_updated | date: "%B %d, %Y" }}
+Last updated: {{ page.last_updated | date: "%B %d, %Y" }}
+{: .privacy-updated}
 
 ## Who is responsible
 
@@ -56,3 +61,5 @@ You don't have to give us any data to read this site, apart from the technical i
 ## Contact
 
 If you have questions about this policy, reach out at [{{ site.social.email }}](mailto:{{ site.social.email }}).
+
+</div>
