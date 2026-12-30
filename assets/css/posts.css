@@ -1025,7 +1025,7 @@ body:has(#reply-modal.active) :is(.modal-close-btn, .modal-bottom-section) {
   /* Send button floats at bottom-left on mobile */
   .send-postcard-btn {
     bottom: 16px;
-    left: 16px;
+    left: 32px;
     transform: none;
     top: auto;
     right: auto;
