@@ -138,6 +138,7 @@ layout: default
       QP.stopFlipHint(true);
       isFlipped = !isFlipped;
       container.classList.toggle('flipped', isFlipped);
+      QP.lightUp(flipBtn, QP.TURN_MS);
       flipBtn.setAttribute('aria-pressed', isFlipped);
       if (readBtn) readBtn.style.display = isFlipped ? 'flex' : 'none';
       if (!isFlipped) closeReadOverlay();
@@ -152,7 +153,8 @@ layout: default
         return container;
       },
       isFlipped: function() { return isFlipped; },
-      onFlip: function() { flipBtn.click(); }
+      onFlip: function() { flipBtn.click(); },
+      button: flipBtn
     });
 
     if (listenBtn) {
