@@ -18,7 +18,7 @@ Last updated: {{ page.last_updated | date: "%B %d, %Y" }}
 
 ## Who is responsible
 
-Queer Postbox is a private project run by Christian in Berlin, Germany. You can reach me at [{{ site.social.email }}](mailto:{{ site.social.email }}).
+Queer Postbox is a private project run by Christian in Berlin, Germany. You can reach me at [{{ site.social.email }}](mailto:{{ site.social.email }}).{% if site.impressum.street != "" and site.impressum.postal != "" %} My full name and postal address are in the [Impressum]({{ '/impressum/' | relative_url }}).{% endif %}
 
 ## What we collect
 

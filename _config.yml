@@ -35,6 +35,16 @@ mailing_address:
   postal: "123 32 City"
   country: "Country"
 
+# Impressum: full name and a street address where legal mail arrives (no PO box).
+# This repository is public, so only add the address once it may be published.
+# While street or postal is empty, the Impressum shows an "In development" note.
+impressum:
+  name: "Christian Tatu"
+  care_of: "" # optional, e.g. "c/o Company"
+  street: ""
+  postal: "" # postcode and city
+  country: "Germany"
+
 # Social links (shown in footer)
 social:
   instagram: "https://www.instagram.com/queerpostbox"
