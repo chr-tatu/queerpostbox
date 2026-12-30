@@ -275,6 +275,11 @@ body {
   width: 100%;
 }
 
+/* Links to a section stop below the sticky header instead of behind it */
+.page-content h2[id] {
+  scroll-margin-top: 152px;
+}
+
 /* Footer */
 .site-footer {
   padding: 40px 25px;
@@ -332,6 +337,10 @@ body {
 
 /* Mobile */
 @media (max-width: 768px) {
+  .page-content h2[id] {
+    scroll-margin-top: 66px;
+  }
+
   :root {
     --font-size-logo-queer: 34px;
     --font-size-logo-postbox: 26px;
