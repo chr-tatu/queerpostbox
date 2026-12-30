@@ -25,6 +25,7 @@ layout: default
 {% assign country_name = country_data.name | default: page.country %}
 
 <div class="postcard-page">
+  <h1 class="visually-hidden">{{ page.title | escape }}</h1>
   <aside class="postcard-sidebar">
     <a href="{{ '/' | relative_url }}" class="postcard-back-link">
       <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
