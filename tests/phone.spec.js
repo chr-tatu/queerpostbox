@@ -71,9 +71,14 @@ test("Reply opens over the postcard and closes back to it", async ({ page }) => 
   const reply = page.getByRole("dialog", { name: "Send a reply" });
   await expect(reply).toHaveClass(/active/);
   await expect(reply.getByRole("heading", { name: "Send a reply!" })).toBeInViewport();
+  // It names the open postcard, whose own buttons are hidden meanwhile
+  await expect(reply.locator(".reply-number")).toHaveText(["#5", "#5"]);
+  await expect(viewer(page).locator("button:visible")).toHaveCount(0);
 
   await reply.getByRole("button", { name: "Close" }).tap();
   await expect(reply).toBeHidden();
+  await expect(viewer(page).getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(viewer(page).getByRole("button", { name: "Reply to this postcard" })).toBeFocused();
   await expect(viewer(page)).toHaveClass(/active/);
 });
 
