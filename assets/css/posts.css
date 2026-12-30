@@ -689,6 +689,25 @@
   display: flex;
 }
 
+/* Same blur as behind an open postcard. The reply window opens on top of a
+   postcard, so its background is blurred already. */
+#send-modal {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* No Send button behind an open postcard or window */
+body:has(:is(.modal-overlay, .reply-overlay).active) .send-postcard-btn {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* The postcard's own buttons are gone while the reply window is open */
+body:has(#reply-modal.active) :is(.modal-close-btn, .modal-bottom-section) {
+  visibility: hidden;
+  opacity: 0;
+}
+
 .reply-card {
   position: relative;
   background: var(--color-light-1);
@@ -698,10 +717,7 @@
   max-width: 95vw;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 40px 40px 44px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  padding: 32px 40px;
 }
 
 /* Rainbow accent bar across the top — mirrors the About letter accent */
@@ -725,11 +741,17 @@
 
 .reply-close,
 .send-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  line-height: 0;
 }
 
 .reply-content {
@@ -740,12 +762,30 @@
   width: 100%;
 }
 
+/* The space on the right keeps the title clear of the X */
+.reply-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding-right: 40px;
+}
+
+/* The whole postcard, upright or sideways, is shown uncropped */
+.reply-thumb {
+  flex-shrink: 0;
+  max-width: 92px;
+  max-height: 80px;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(40, 36, 58, 0.25);
+}
+
 .reply-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 26px;
+  font-size: 24px;
+  line-height: 1.3;
   color: var(--color-lavender-dark);
-  text-align: center;
 }
 
 .reply-instruction {
@@ -756,6 +796,10 @@
   color: var(--color-gray-5);
   text-align: left;
   width: 100%;
+}
+
+.reply-instruction .reply-number {
+  color: var(--color-lavender-dark);
 }
 
 .reply-consent {
@@ -788,14 +832,28 @@
 
 .reply-example-number {
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 20px;
-  color: var(--color-black);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--color-lavender-dark);
   border: 2px solid var(--color-lavender);
-  display: inline-block;
-  align-self: flex-start;
-  padding: 2px 8px;
+  padding: 0 6px;
+}
+
+/* Number and "City, Date" on one line */
+.reply-example-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   margin-bottom: 8px;
+  white-space: nowrap;
+}
+
+.reply-example-top .reply-example-meta {
+  margin-bottom: 0;
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .reply-example-body {
@@ -811,7 +869,7 @@
   font-family: 'Courier New', monospace;
   font-size: 13px;
   line-height: 1.4;
-  color: var(--color-gray-3);
+  color: var(--color-gray-4);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -819,7 +877,7 @@
 
 .reply-example-meta {
   font-style: italic;
-  color: var(--color-gray-3);
+  color: var(--color-gray-4);
   margin-bottom: 8px;
   text-align: right;
 }
@@ -828,19 +886,19 @@
   font-style: italic;
   margin-top: auto;
   margin-bottom: 8px;
-  color: var(--color-gray-3);
+  color: var(--color-gray-4);
 }
 
 .reply-example-text {
   font-style: italic;
-  color: var(--color-gray-3);
+  color: var(--color-gray-4);
   margin-bottom: 12px;
 }
 
 .reply-example-sign {
   font-style: italic;
   margin-bottom: auto;
-  color: var(--color-gray-3);
+  color: var(--color-gray-4);
 }
 
 .reply-example-divider {
@@ -885,10 +943,11 @@
 
 .reply-example-address {
   font-family: 'Courier New', monospace;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
+  letter-spacing: 0;
   text-align: right;
-  color: var(--color-gray-3);
+  color: var(--color-black);
   margin-top: auto;
   margin-bottom: auto;
 }
@@ -983,7 +1042,7 @@
   .reply-card {
     width: 95vw;
     max-height: 85vh;
-    padding: 12px;
+    padding: 22px 20px 20px;
   }
 
   .reply-postcard-example {
@@ -1006,6 +1065,38 @@
 @media (max-width: 480px) {
   .postcard-grid {
     columns: 1;
+  }
+}
+
+/* Small phones: keep the title, the number line and the address from wrapping */
+@media (max-width: 400px) {
+  .reply-header {
+    gap: 12px;
+  }
+
+  .reply-thumb {
+    max-width: 76px;
+    max-height: 68px;
+  }
+
+  .reply-title {
+    font-size: 22px;
+    letter-spacing: 0.5px;
+  }
+
+  .reply-example-left {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .reply-example-number {
+    font-size: 14px;
+    padding: 0 5px;
+  }
+
+  .reply-example-address {
+    font-size: 13px;
+    white-space: nowrap;
   }
 }
 

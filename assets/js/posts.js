@@ -193,6 +193,10 @@ function showPostcard(postcardElement) {
   backImg.alt = backSrc ? title + ' - Back' : '';
   numberEl.textContent = '#' + number;
 
+  // The reply window shows which postcard is being answered
+  replyModal.querySelector('.reply-thumb').src = frontSrc;
+  replyModal.querySelectorAll('.reply-number').forEach(el => { el.textContent = '#' + number; });
+
   // Reset flip state
   cardContainer.classList.remove('flipped');
   updateModalButtons();

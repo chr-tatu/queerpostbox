@@ -5,13 +5,19 @@
       <img src="{{ '/assets/icons/close.svg' | relative_url }}" alt="" width="20" height="20">
     </button>
     <div class="reply-content">
-      <h2 class="reply-title">Send a reply!</h2>
-      <p class="reply-instruction">Write the same number displayed above the postcard on the top left side of your reply postcard.</p>
+      <!-- posts.js fills in the open postcard's picture and number -->
+      <div class="reply-header">
+        <img class="reply-thumb" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+        <h2 class="reply-title">Send a reply!</h2>
+      </div>
+      <p class="reply-instruction">Write <strong class="reply-number"></strong> on the top left side of your reply postcard.</p>
       <div class="reply-postcard-example">
-        <div class="reply-example-number">#123</div>
         <div class="reply-example-body">
           <div class="reply-example-left">
-            <p class="reply-example-meta">City, Date</p>
+            <div class="reply-example-top">
+              <span class="reply-example-number reply-number"></span>
+              <p class="reply-example-meta">City, Date</p>
+            </div>
             <p class="reply-example-heading">Your message</p>
             <p class="reply-example-text">Write your reply to this postcard here...</p>
             <p class="reply-example-sign">/Your name (optional)</p>
