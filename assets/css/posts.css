@@ -473,8 +473,12 @@
 }
 
 /* Modal UI fade-in after fly animation */
+/* Always above the postcard's shadow. Without a layer of their own the rows are
+   above it only while they fade, and the shadow drops onto the buttons after. */
 .modal-postcard-details .modal-top-row,
 .modal-postcard-details .modal-bottom-section {
+  position: relative;
+  z-index: 1;
   transition: opacity 0.2s ease;
 }
 
