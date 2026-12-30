@@ -689,6 +689,12 @@
   display: flex;
 }
 
+/* No Send button behind an open postcard or window */
+body:has(:is(.modal-overlay, .reply-overlay).active) .send-postcard-btn {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* The postcard's own buttons are gone while the reply window is open */
 body:has(#reply-modal.active) :is(.modal-close-btn, .modal-bottom-section) {
   visibility: hidden;

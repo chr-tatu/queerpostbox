@@ -82,6 +82,22 @@ test("Reply opens over the postcard and closes back to it", async ({ page }) => 
   await expect(viewer(page)).toHaveClass(/active/);
 });
 
+test("the Send button is gone while a postcard or window is open", async ({ page }) => {
+  const send = page.locator(".send-postcard-btn");
+  await openCard(page, "Test card 5");
+  await expect(send).toBeHidden();
+  await viewer(page).getByRole("button", { name: "Close" }).tap();
+  await expect(send).toBeVisible();
+
+  await send.tap();
+  const dialog = page.getByRole("dialog", { name: "Send a postcard" });
+  await expect(dialog).toBeVisible();
+  await expect(send).toBeHidden();
+  await dialog.getByRole("button", { name: "Close" }).tap();
+  await expect(send).toBeVisible();
+  await expect(send).toBeFocused();
+});
+
 test("About stays at the same spot when the header shrinks", async ({ page }) => {
   const about = page.locator(".site-header").getByRole("link", { name: "About" });
   const before = await about.boundingBox();
