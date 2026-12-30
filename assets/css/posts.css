@@ -777,6 +777,20 @@
   width: 100%;
 }
 
+.reply-consent {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+  color: var(--color-gray-4);
+  width: 100%;
+}
+
+.reply-consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* Example postcard in reply modal */
 .reply-postcard-example {
   background: var(--color-white);
