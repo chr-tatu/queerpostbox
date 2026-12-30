@@ -136,19 +136,20 @@
   align-items: center;
   gap: 8px;
   background: var(--color-white);
-  border: 2px solid var(--color-lavender);
+  border: 2px solid transparent; /* the rainbow border below sits on top of it */
   cursor: pointer;
   padding: 12px 30px 10px;
   border-radius: 20px;
   transition: box-shadow 0.3s ease;
 }
 
+/* The rainbow border. Its width grows outwards, so the button keeps its size. */
 .send-postcard-btn::before {
   content: '';
   position: absolute;
-  inset: -2px; /* covers the button's own border */
-  border-radius: 20px;
-  padding: 2px;
+  inset: calc(-1 * var(--rainbow-width));
+  border-radius: calc(18px + var(--rainbow-width));
+  padding: var(--rainbow-width);
   background: conic-gradient(
     from var(--rainbow-angle, 0deg),
     var(--color-pink),
@@ -163,50 +164,26 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  animation:
+    rainbow-nudge-turn 30s linear 3s infinite,
+    rainbow-nudge-width 30s ease 3s infinite;
+  transition: --rainbow-width 0.3s ease;
 }
 
-.send-postcard-btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 26px;
-  background: conic-gradient(
-    from var(--rainbow-angle, 0deg),
-    var(--color-pink),
-    var(--color-orange),
-    var(--color-yellow),
-    var(--color-green),
-    var(--color-blue),
-    var(--color-purple),
-    var(--color-pink)
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  padding: 3px;
-  opacity: 0;
-  animation: rainbow-nudge-opacity 30s ease 3s infinite;
+/* For 3 seconds of every 30 the border turns once and gets thicker */
+@keyframes rainbow-nudge-turn {
+  0%        { --rainbow-angle: 0deg; animation-timing-function: ease-in-out; }
+  10%, 100% { --rainbow-angle: 360deg; }
 }
 
-/* A 3-second glow at the start of every 30-second cycle */
-@keyframes rainbow-nudge-opacity {
-  0%     { opacity: 0;   --rainbow-angle: 0deg; }
-  2%     { opacity: 0.5; --rainbow-angle: 60deg; }
-  6%     { opacity: 0.5; --rainbow-angle: 240deg; }
-  10%    { opacity: 0;   --rainbow-angle: 360deg; }
-  100%   { opacity: 0;   --rainbow-angle: 360deg; }
-}
-
-.send-postcard-btn:hover::after {
-  animation: none;
-  opacity: 0;
+@keyframes rainbow-nudge-width {
+  0%, 10%, 100% { --rainbow-width: 3px; }
+  2%, 7%        { --rainbow-width: 6px; }
 }
 
 .send-postcard-btn:hover::before {
-  opacity: 1;
+  --rainbow-width: 6px;
+
   animation: rainbow-spin 3s linear infinite;
 }
 
@@ -253,6 +230,12 @@
 @property --rainbow-angle {
   syntax: '<angle>';
   initial-value: 0deg;
+  inherits: false;
+}
+
+@property --rainbow-width {
+  syntax: '<length>';
+  initial-value: 3px;
   inherits: false;
 }
 
@@ -1029,12 +1012,6 @@ body:has(#reply-modal.active) :is(.modal-close-btn, .modal-bottom-section) {
     z-index: var(--z-send-btn);
   }
 
-  /* Hide rainbow border on mobile — solid border used instead */
-  .send-postcard-btn::before {
-    opacity: 0;
-    animation: none;
-  }
-
   .site-footer {
     padding-bottom: 100px;
   }
@@ -1102,10 +1079,7 @@ body:has(#reply-modal.active) :is(.modal-close-btn, .modal-bottom-section) {
 
 
 @media (prefers-reduced-motion: reduce) {
-  .send-postcard-btn::after {
-    animation: none;
-  }
-
+  .send-postcard-btn::before,
   .send-postcard-btn:hover::before {
     animation: none;
   }
