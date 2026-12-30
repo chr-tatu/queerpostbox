@@ -155,10 +155,7 @@ layout: default
     });
 
     if (listenBtn) {
-      var audioPlayer = QP.createAudioPlayer(function(playing) {
-        listenBtn.classList.toggle('playing', playing);
-        listenBtn.setAttribute('aria-label', playing ? 'Stop audio' : 'Listen to postcard');
-      });
+      var audioPlayer = QP.createAudioPlayer(listenBtn);
       listenBtn.addEventListener('click', function() {
         audioPlayer.toggle(listenBtn.dataset.audio);
       });
