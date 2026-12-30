@@ -6,8 +6,7 @@ let currentHoveredItem = null;
 let ignoreNextPopstate = false;
 let pendingReopenSlug = null; // Forward pressed while the close animation runs
 let lastFocusBeforeDialog = null;
-let currentAudio = null;
-let isAudioPlaying = false;
+let audioPlayer; // set in DOMContentLoaded, because shared.js loads after this file
 
 // Cached DOM references (set in DOMContentLoaded)
 let postcardModal, replyModal, sendModal, cardContainer;
@@ -142,7 +141,8 @@ function setModalActive(modal, active) {
 // ==================
 // Postcard Modal
 // ==================
-function openModal(postcardElement, skipAnimation, fromPopstate) {
+// Fill the modal with a postcard. Returns false if it has no image to show.
+function showPostcard(postcardElement) {
   currentPostcard = postcardElement;
   isFlipped = false;
 
@@ -152,9 +152,8 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
   const backSrc = imgEl ? imgEl.dataset.back : '';
   const title = postcardElement.dataset.title || '';
   const number = postcardElement.dataset.number;
-  const permalink = postcardElement.dataset.permalink;
 
-  if (!frontSrc) return;
+  if (!frontSrc) return false;
 
   // Set content — preserve aspect ratio before image loads to prevent layout shift
   frontImg.src = frontSrc;
@@ -197,11 +196,98 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
   // Reset flip state
   cardContainer.classList.remove('flipped');
   updateModalButtons();
+  return true;
+}
 
-  // Auto-play audio if available
-  if (postcardElement.dataset.audio) {
-    startAudio(postcardElement.dataset.audio);
+// Left/right arrow keys: swap the open postcard for its visible neighbour
+function showAdjacentPostcard(step) {
+  const details = postcardModal.querySelector('.modal-postcard-details');
+  // Ignore while the open or close animation is running
+  if (!currentPostcard || postcardModal._closing || details.classList.contains('fly-hidden')) return;
+
+  const items = Array.from(postcardItems).filter(item =>
+    !item.classList.contains('filtered-out') && item.querySelector('.postcard-image'));
+  const next = items[items.indexOf(currentPostcard) + step];
+  if (!next) return;
+
+  const previous = currentPostcard;
+  QP.stopFlipHint();
+  closeReadOverlay();
+  stopAudio();
+
+  // Start on the front without playing the flip animation
+  cardContainer.style.transition = 'none';
+  showPostcard(next);
+  cardContainer.offsetHeight; // force reflow
+  cardContainer.style.transition = '';
+
+  // The close animation flies back to the hidden grid card, so move that along
+  if (previous.classList.contains('fly-source')) {
+    previous.classList.remove('fly-source');
+    previous.style.scale = '';
+    next.classList.add('fly-source');
+    next.style.scale = '1';
   }
+  next.scrollIntoView({ block: 'center', behavior: 'instant' });
+
+  // Replace instead of push: one Back press still returns to the grid
+  history.replaceState({ postcardSlug: next.dataset.slug }, '', next.dataset.permalink);
+}
+
+// ==================
+// Turning cards in the grid
+// ==================
+// The grid only holds front images. The back is added the first time someone
+// turns a card, so nothing extra loads for people who just scroll.
+function getGridFlipCard(item) {
+  const existing = item.querySelector('.grid-flip');
+  if (existing) return existing;
+
+  const front = item.querySelector('.postcard-image');
+  if (!front || !front.dataset.back) return null;
+
+  const card = document.createElement('span');
+  card.className = 'grid-flip';
+  front.replaceWith(card);
+  const back = document.createElement('img');
+  back.className = 'grid-flip-back';
+  back.alt = '';
+  back.draggable = false;
+  back.src = front.dataset.back;
+  card.append(front, back);
+  card.offsetHeight; // force layout, so the first turn starts from the front
+  return card;
+}
+
+function isGridCardFlipped(item) {
+  return !!item.querySelector('.grid-flip.flipped');
+}
+
+function resetGridCard(item) {
+  const card = item.querySelector('.grid-flip');
+  if (!card) return;
+  card.style.transition = 'none';
+  card.classList.remove('flipped');
+  card.offsetHeight; // force reflow
+  card.style.transition = '';
+}
+
+function openModal(postcardElement, skipAnimation, fromPopstate) {
+  if (!showPostcard(postcardElement)) return;
+
+  // A card that was turned in the grid opens on its back
+  const startOnBack = isGridCardFlipped(postcardElement);
+  if (startOnBack) {
+    resetGridCard(postcardElement);
+    cardContainer.style.transition = 'none';
+    flipCard();
+    cardContainer.offsetHeight; // force reflow
+    cardContainer.style.transition = '';
+  }
+
+  const imgEl = postcardElement.querySelector('.postcard-image');
+  const title = postcardElement.dataset.title || '';
+  const permalink = postcardElement.dataset.permalink;
 
   // Update URL to real postcard permalink (not when restoring from back/forward)
   if (!fromPopstate) {
@@ -222,6 +308,7 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
     document.body.style.overflow = 'hidden';
     document.body.classList.add('modal-open');
     postcardModal.querySelector('.modal-flip-btn').focus();
+    hintFlip();
     return;
   }
 
@@ -284,6 +371,10 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
 
   // Create a floating clone of the grid image
   var clone = imgEl.cloneNode();
+  if (startOnBack) {
+    clone.removeAttribute('srcset');
+    clone.src = imgEl.dataset.back;
+  }
   clone.className = 'fly-clone';
   clone.style.cssText = 'position:fixed;z-index:2001;border-radius:4px;pointer-events:none;' +
     'object-fit:contain;background:transparent;' +
@@ -333,6 +424,7 @@ function openModal(postcardElement, skipAnimation, fromPopstate) {
     details.style.opacity = '';
     details.classList.remove('fly-hidden');
     postcardModal.querySelector('.modal-flip-btn').focus();
+    hintFlip();
   }
   clone.addEventListener('transitionend', onFlyEnd);
 
@@ -351,6 +443,7 @@ function closeModal(fromPopstate) {
   // Nothing to close (e.g. Escape pressed on the grid)
   if (!postcardModal.classList.contains('active') || postcardModal._closing) return;
   postcardModal._closing = true;
+  QP.stopFlipHint();
 
   // Close read overlay
   closeReadOverlay();
@@ -375,9 +468,9 @@ function closeModal(fromPopstate) {
     }
   }
 
-  // Try reverse fly animation
-  if (sourceEl && sourceEl.classList.contains('fly-source')) {
-    var sourceImg = sourceEl.querySelector('.postcard-image');
+  // Try reverse fly animation (needs the grid image, which may still be lazy-loading)
+  var sourceImg = sourceEl && sourceEl.querySelector('.postcard-image');
+  if (sourceImg && sourceImg.naturalWidth && sourceEl.classList.contains('fly-source')) {
 
     // Measure where the front image actually renders in the modal
     var modalImg = details.querySelector('.modal-front-img');
@@ -498,7 +591,14 @@ function closeModal(fromPopstate) {
   }
 }
 
+// Hint that the open card has another side (only if it has one)
+function hintFlip() {
+  if (isFlipped || !currentPostcard || !backImg.getAttribute('src')) return;
+  QP.showFlipHint(cardContainer, postcardModal.querySelector('.modal-flip-btn'));
+}
+
 function flipCard() {
+  QP.stopFlipHint(true);
   closeReadOverlay();
   isFlipped = !isFlipped;
   cardContainer.classList.toggle('flipped', isFlipped);
@@ -518,67 +618,13 @@ function updateModalButtons() {
   readBtn.style.display = (isFlipped && hasContent) ? 'flex' : 'none';
 }
 
-function handleAudioEnd() {
-  isAudioPlaying = false;
-  updateListenButtonState();
-}
-
-function handleAudioError() {
-  isAudioPlaying = false;
-  currentAudio = null;
-  updateListenButtonState();
-}
-
-function startAudio(src) {
-  stopAudio();
-  currentAudio = new Audio(src);
-  currentAudio.addEventListener('ended', handleAudioEnd);
-  currentAudio.addEventListener('error', handleAudioError);
-  var audio = currentAudio;
-  audio.play().then(function() {
-    if (audio !== currentAudio) return;
-    isAudioPlaying = true;
-    updateListenButtonState();
-  }).catch(function() {
-    if (audio !== currentAudio) return;
-    // Autoplay blocked or file missing — user can click listen to retry
-    isAudioPlaying = false;
-    updateListenButtonState();
-  });
-}
-
 function stopAudio() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.removeEventListener('ended', handleAudioEnd);
-    currentAudio.removeEventListener('error', handleAudioError);
-    currentAudio.currentTime = 0;
-    currentAudio = null;
-  }
-  isAudioPlaying = false;
-  updateListenButtonState();
+  audioPlayer.stop();
 }
 
 function toggleAudio() {
   if (!currentPostcard || !currentPostcard.dataset.audio) return;
-  if (isAudioPlaying && currentAudio) {
-    currentAudio.pause();
-    isAudioPlaying = false;
-    updateListenButtonState();
-  } else if (currentAudio && currentAudio.src) {
-    var audio = currentAudio;
-    audio.play().then(function() {
-      if (audio !== currentAudio) return;
-      isAudioPlaying = true;
-      updateListenButtonState();
-    }).catch(function() {
-      if (audio !== currentAudio) return;
-      isAudioPlaying = false;
-      updateListenButtonState();
-    });
-  } else {
-    startAudio(currentPostcard.dataset.audio);
-  }
+  audioPlayer.toggle(currentPostcard.dataset.audio);
 }
 
 function updateReadOverlaySize() {
@@ -626,17 +672,6 @@ function closeReadOverlay() {
   readBtn.setAttribute('aria-label', 'Read transcript');
 }
 
-function updateListenButtonState() {
-  const listenBtn = postcardModal.querySelector('.modal-listen-btn');
-  if (isAudioPlaying) {
-    listenBtn.classList.add('playing');
-    listenBtn.setAttribute('aria-label', 'Stop audio');
-  } else {
-    listenBtn.classList.remove('playing');
-    listenBtn.setAttribute('aria-label', 'Listen to postcard');
-  }
-}
-
 function sharePostcard() {
   if (!currentPostcard) return;
   QP.share(window.location.origin + currentPostcard.dataset.permalink,
@@ -662,6 +697,7 @@ document.addEventListener('DOMContentLoaded', function() {
   frontImg = postcardModal.querySelector('.modal-front-img');
   backImg = postcardModal.querySelector('.modal-back-img');
   numberEl = postcardModal.querySelector('.modal-postcard-number');
+  audioPlayer = QP.createAudioPlayer(postcardModal.querySelector('.modal-listen-btn'));
 
   postcardItems = document.querySelectorAll('.postcard-item');
 
@@ -679,6 +715,26 @@ document.addEventListener('DOMContentLoaded', function() {
     openModal(item);
   });
 
+  // Swipe or drag sideways to turn a card, in the grid and in the modal
+  QP.addFlipGesture(document.getElementById('postcard-grid'), {
+    getCard: target => {
+      const item = target.closest('.postcard-item');
+      return item && getGridFlipCard(item);
+    },
+    isFlipped: card => card.classList.contains('flipped'),
+    onFlip: card => card.classList.toggle('flipped')
+  });
+  QP.addFlipGesture(cardContainer, {
+    getCard: (target, pointerType) => {
+      if (!backImg.getAttribute('src')) return null;
+      // Leave the mouse free to select text in the transcript
+      if (pointerType === 'mouse' && target.closest('.modal-read-overlay.active')) return null;
+      return cardContainer;
+    },
+    isFlipped: () => isFlipped,
+    onFlip: flipCard
+  });
+
   // Flip button
   postcardModal.querySelector('.modal-flip-btn').addEventListener('click', function(e) {
     e.stopPropagation();
@@ -693,8 +749,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
   postcardModal.querySelector('.modal-close-btn').addEventListener('click', function() { closeModal(); });
 
-  // Arrow down → reply
-  postcardModal.querySelector('.modal-arrow-down').addEventListener('click', function(e) {
+  // Reply button
+  postcardModal.querySelector('.modal-reply-btn').addEventListener('click', function(e) {
     e.stopPropagation();
     setModalActive(replyModal, true);
   });
@@ -741,6 +797,15 @@ document.addEventListener('DOMContentLoaded', function() {
       } else {
         closeModal();
       }
+    }
+
+    // Leave browser shortcuts such as Alt+Left (Back) alone
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        postcardModal.classList.contains('active') &&
+        !replyModal.classList.contains('active')) {
+      e.preventDefault();
+      showAdjacentPostcard(e.key === 'ArrowRight' ? 1 : -1);
     }
   });
 

@@ -1,0 +1,90 @@
+/* Privacy: an open page in the colours of About, without the letter's paper */
+
+.privacy-page {
+  max-width: 688px;
+  margin: 40px auto 64px;
+  padding: 0 24px;
+}
+
+.privacy-page h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.2;
+  color: var(--color-lavender-dark);
+}
+
+.privacy-page .privacy-updated {
+  margin: 8px 0 24px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-gray-4);
+}
+
+.privacy-page h2 {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--color-lavender-dark);
+}
+
+.privacy-page p {
+  margin-bottom: 16px;
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: 0.3px;
+  color: var(--color-gray-5);
+}
+
+.privacy-page .privacy-status {
+  margin-bottom: 32px;
+}
+
+.privacy-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--color-lavender-dark);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-white);
+}
+
+.privacy-page p + h2 {
+  margin-top: 40px;
+}
+
+.privacy-page a {
+  color: var(--color-lavender-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--color-lavender-bright);
+  text-underline-offset: 2px;
+  transition: color 0.2s ease;
+}
+
+.privacy-page a:hover {
+  color: var(--color-lavender);
+}
+
+@media (max-width: 768px) {
+  .privacy-page {
+    margin: 24px auto 40px;
+  }
+
+  .privacy-page h1 {
+    font-size: 28px;
+  }
+
+  .privacy-page h2 {
+    font-size: 20px;
+  }
+
+  .privacy-page p + h2 {
+    margin-top: 32px;
+  }
+}

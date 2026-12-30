@@ -135,10 +135,10 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background: transparent;
-  border: none;
+  background: var(--color-white);
+  border: 2px solid var(--color-lavender);
   cursor: pointer;
-  padding: 14px 32px 12px;
+  padding: 12px 30px 10px;
   border-radius: 20px;
   transition: box-shadow 0.3s ease;
 }
@@ -146,7 +146,7 @@
 .send-postcard-btn::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -2px; /* covers the button's own border */
   border-radius: 20px;
   padding: 2px;
   background: conic-gradient(
@@ -188,14 +188,15 @@
   mask-composite: exclude;
   padding: 3px;
   opacity: 0;
-  animation: rainbow-nudge-opacity 120s ease 3s infinite;
+  animation: rainbow-nudge-opacity 30s ease 3s infinite;
 }
 
+/* A 3-second glow at the start of every 30-second cycle */
 @keyframes rainbow-nudge-opacity {
   0%     { opacity: 0;   --rainbow-angle: 0deg; }
-  0.5%   { opacity: 0.5; --rainbow-angle: 60deg; }
-  1.5%   { opacity: 0.5; --rainbow-angle: 240deg; }
-  2.5%   { opacity: 0;   --rainbow-angle: 360deg; }
+  2%     { opacity: 0.5; --rainbow-angle: 60deg; }
+  6%     { opacity: 0.5; --rainbow-angle: 240deg; }
+  10%    { opacity: 0;   --rainbow-angle: 360deg; }
   100%   { opacity: 0;   --rainbow-angle: 360deg; }
 }
 
@@ -311,6 +312,7 @@
 
 /* The grid card is a link to the postcard page, so search engines can follow it; JS opens the modal instead */
 .postcard-link {
+  perspective: 2400px; /* for turning the card, see .grid-flip */
   display: block;
   width: 100%;
   padding: 0;
@@ -336,6 +338,61 @@
   display: block;
 }
 
+/* Sideways swipes turn a card (QP.addFlipGesture in shared.js);
+   the browser keeps vertical scrolling and pinch zoom */
+.postcard-item,
+.modal-card-container {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Wrapper added around the grid image the first time a card is turned */
+.grid-flip {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease-out;
+}
+
+.grid-flip.flipped {
+  transform: rotateY(-180deg);
+}
+
+.grid-flip .postcard-image,
+.grid-flip-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.grid-flip-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--color-light-2);
+  transform: rotateY(-180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-flip,
+  .grid-flip.flipped,
+  .grid-flip-back {
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .grid-flip-back {
+    opacity: 0;
+  }
+
+  .grid-flip.flipped .grid-flip-back {
+    opacity: 1;
+  }
+}
+
 .postcard-placeholder {
   background: var(--color-light-2);
   height: 200px;
@@ -344,34 +401,6 @@
   justify-content: center;
   color: var(--color-gray-3);
   font-family: var(--font-display);
-}
-
-/* "New!" badge */
-.new-badge {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 81px;
-  height: 81px;
-  overflow: hidden;
-  z-index: var(--z-postcard-hover);
-  pointer-events: none;
-}
-
-.new-badge span {
-  display: block;
-  position: absolute;
-  top: 18px;
-  left: -12px;
-  width: 100px;
-  text-align: center;
-  transform: rotate(-45deg);
-  background: var(--color-lavender-dark);
-  color: var(--color-white);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-  padding: 4px 0;
 }
 
 /* Hidden items for filtering */
@@ -417,14 +446,12 @@
 
 /* Modal UI fade-in after fly animation */
 .modal-postcard-details .modal-top-row,
-.modal-postcard-details .modal-bottom-section,
-.modal-postcard-details .modal-arrow-down {
+.modal-postcard-details .modal-bottom-section {
   transition: opacity 0.2s ease;
 }
 
 .modal-postcard-details.fly-hidden .modal-top-row,
-.modal-postcard-details.fly-hidden .modal-bottom-section,
-.modal-postcard-details.fly-hidden .modal-arrow-down {
+.modal-postcard-details.fly-hidden .modal-bottom-section {
   opacity: 0;
 }
 
@@ -457,21 +484,28 @@
 }
 
 .modal-close-btn {
-  background: rgba(40, 36, 58, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--color-white);
   border: none;
-  cursor: pointer;
-  padding: 6px;
   border-radius: 50%;
-  line-height: 0;
-  transition: opacity 0.2s;
+  box-shadow: var(--shadow-card-btn);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .modal-close-btn img {
-  filter: brightness(0) invert(1);
+  width: 20px;
+  height: 20px;
 }
 
-.modal-close-btn:hover {
-  opacity: 0.7;
+@media (hover: hover) {
+  .modal-close-btn:hover {
+    background: var(--color-gray-1);
+  }
 }
 
 /* Card flip container */
@@ -540,69 +574,37 @@
 .modal-front-img,
 .modal-back-img {
   width: 100%;
-  max-height: 65vh;
+  max-height: min(65vh, 100vh - 190px); /* on a phone held sideways, leave room for the buttons */
   object-fit: contain;
   display: block;
   border-radius: 2px;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
 }
 
-/* Bottom section: accessibility + flip */
+/* Buttons below the card (.card-btn in main.css) */
 .modal-bottom-section {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  gap: var(--gap-card-btn);
   width: var(--img-width, 100%);
-  margin-top: 24px;
+  min-width: min-content; /* a narrow portrait card must not squash the buttons */
+  margin-top: 18px;
 }
 
-.modal-accessibility-btns {
-  display: flex;
-  gap: 16px;
-}
-
+.modal-accessibility-btns,
 .modal-right-btns {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  gap: var(--gap-card-btn);
 }
 
-.modal-action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.modal-action-btn:hover {
-  transform: translateY(-2px);
-}
-
-.modal-action-icon {
-  width: var(--size-icon-action);
-  height: auto;
-}
-
-/* Listen button playing state */
-.modal-listen-btn.playing {
-  animation: pulse-glow 1.5s ease-in-out infinite;
-}
-
-.modal-listen-btn.playing .modal-action-icon {
-  filter: drop-shadow(0 0 6px rgba(195, 177, 225, 0.7));
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+/* Stays on the right when nothing is showing on the left */
+.modal-right-btns {
+  margin-left: auto;
 }
 
 /* Read transcript overlay */
 .modal-read-overlay {
+  touch-action: pan-y pinch-zoom; /* a scroll area of its own, so it needs this too */
   position: absolute;
   top: 50%;
   left: 50%;
@@ -622,6 +624,8 @@
 }
 
 .modal-read-overlay.active {
+  user-select: text;
+  -webkit-user-select: text;
   opacity: 1;
   pointer-events: auto;
 }
@@ -634,27 +638,6 @@
   text-align: center;
   max-width: 480px;
   margin: 0;
-}
-
-/* Read button active state */
-.modal-read-btn.reading .modal-action-icon {
-  filter: drop-shadow(0 0 6px rgba(195, 177, 225, 0.7));
-}
-
-/* Down arrow to reply */
-.modal-arrow-down {
-  background: rgba(40, 36, 58, 0.5);
-  border: none;
-  cursor: pointer;
-  margin-top: 16px;
-  padding: 8px 16px;
-  border-radius: 20px;
-  animation: bounce 2s infinite;
-}
-
-@keyframes bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
 }
 
 /* ==================== */
@@ -741,6 +724,20 @@
   color: var(--color-gray-5);
   text-align: left;
   width: 100%;
+}
+
+.reply-consent {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+  color: var(--color-gray-4);
+  width: 100%;
+}
+
+.reply-consent a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* Example postcard in reply modal */
@@ -939,13 +936,6 @@
     width: auto;
     padding: 10px 20px;
     z-index: var(--z-send-btn);
-    background: var(--color-white);
-    border-radius: 20px;
-    border: 2px solid var(--color-lavender);
-  }
-
-  .send-label-suffix {
-    display: none;
   }
 
   /* Hide rainbow border on mobile — solid border used instead */
@@ -969,9 +959,11 @@
     padding: 14px 16px;
   }
 
+  /* No frame here: the postcards line up with the logo and the Send button */
   .postcard-grid {
     columns: 2;
-    padding: 12px;
+    padding: 0;
+    box-shadow: none;
   }
 
   .modal-postcard-details {

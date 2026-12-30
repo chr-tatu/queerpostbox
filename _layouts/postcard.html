@@ -2,7 +2,7 @@
 layout: default
 ---
 
-<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/postcard.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 {% comment %}
   Postcard number: oldest postcard is #1, matching posts.html (the grid).
@@ -70,22 +70,26 @@ layout: default
       <div class="postcard-viewer-actions">
         <div class="postcard-viewer-accessibility">
           {% if page.audio %}
-          <button class="postcard-viewer-btn postcard-listen-btn" style="display:none">
-            <img src="{{ '/assets/icons/speaker-dark-label.svg' | relative_url }}" alt="Listen" class="postcard-viewer-icon">
+          <button class="card-btn postcard-listen-btn" data-audio="{{ page.audio | relative_url }}" aria-label="Listen to postcard">
+            <img src="{{ '/assets/icons/action-listen.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+            <span>Listen</span>
           </button>
           {% endif %}
           {% if content != '' %}
-          <button class="postcard-viewer-btn postcard-read-btn" style="display:none" aria-label="Read transcript">
-            <img src="{{ '/assets/icons/transcript-dark-label.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
+          <button class="card-btn postcard-read-btn" style="display:none" aria-label="Read transcript">
+            <img src="{{ '/assets/icons/action-read.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+            <span>Read</span>
           </button>
           {% endif %}
         </div>
         <div class="postcard-viewer-right-btns">
-          <button class="postcard-viewer-btn postcard-share-btn" aria-label="Share postcard">
-            <img src="{{ '/assets/icons/share-dark-label.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
+          <button class="card-btn postcard-share-btn" aria-label="Share postcard">
+            <img src="{{ '/assets/icons/action-share.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+            <span>Share</span>
           </button>
-          <button class="postcard-viewer-btn postcard-flip-btn" id="flip-btn" aria-label="Flip postcard" aria-pressed="false">
-            <img src="{{ '/assets/icons/flip-dark-label.svg' | relative_url }}" alt="" class="postcard-viewer-icon">
+          <button class="card-btn postcard-flip-btn" id="flip-btn" aria-label="Flip postcard" aria-pressed="false">
+            <img src="{{ '/assets/icons/action-flip.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+            <span>Flip</span>
           </button>
         </div>
       </div>
@@ -128,14 +132,35 @@ layout: default
       });
     }
 
+    if (backImg) QP.showFlipHint(container, flipBtn);
+
     flipBtn.addEventListener('click', function() {
+      QP.stopFlipHint(true);
       isFlipped = !isFlipped;
       container.classList.toggle('flipped', isFlipped);
       flipBtn.setAttribute('aria-pressed', isFlipped);
-      if (listenBtn) listenBtn.style.display = isFlipped ? 'flex' : 'none';
       if (readBtn) readBtn.style.display = isFlipped ? 'flex' : 'none';
       if (!isFlipped) closeReadOverlay();
     });
+
+    // Swipe or drag sideways to turn the card
+    QP.addFlipGesture(container, {
+      getCard: function(target, pointerType) {
+        if (!backImg) return null;
+        // Leave the mouse free to select text in the transcript
+        if (pointerType === 'mouse' && target.closest('.postcard-read-overlay.active')) return null;
+        return container;
+      },
+      isFlipped: function() { return isFlipped; },
+      onFlip: function() { flipBtn.click(); }
+    });
+
+    if (listenBtn) {
+      var audioPlayer = QP.createAudioPlayer(listenBtn);
+      listenBtn.addEventListener('click', function() {
+        audioPlayer.toggle(listenBtn.dataset.audio);
+      });
+    }
 
     if (readBtn && readOverlay) {
       readBtn.addEventListener('click', toggleReadOverlay);

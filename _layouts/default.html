@@ -14,8 +14,9 @@
   {% comment %} Fonts are self-hosted (assets/fonts, @font-face in main.css) so no visitor data goes to Google. {% endcomment %}
   <link rel="preload" href="{{ '/assets/fonts/albert-sans-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ '/assets/fonts/atkinson-hyperlegible-next-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
-  <script src="{{ '/assets/js/shared.js' | relative_url }}" defer></script>
+  {% comment %} ?v= changes with every build, so nobody gets a new page with an old cached CSS or JS file (Cloudflare and browsers keep those for 4 hours). {% endcomment %}
+  <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/assets/js/shared.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </head>
 <body>
   {% include header.html %}

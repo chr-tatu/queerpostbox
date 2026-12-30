@@ -15,7 +15,8 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           # Extract Notion page URL from line like: Notion: [QPB-ID](page_URL)
-          PAGE_URL=$(echo "$PR_BODY" | grep -oP '(?<=Notion: \[)[^\]]+\]\(\K[^)]+')
+          # grep exits 1 when there is no link, which would end the step here, so ignore that.
+          PAGE_URL=$(echo "$PR_BODY" | grep -oP '(?<=Notion: \[)[^\]]+\]\(\K[^)]+' || true)
 
           if [ -z "$PAGE_URL" ]; then
             echo "No Notion link found in PR description, skipping."

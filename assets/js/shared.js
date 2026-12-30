@@ -6,13 +6,16 @@
   // Size of the image actually painted inside an <img> using object-fit: contain.
   function visibleImageSize(img) {
     if (!img || !img.naturalWidth || !img.naturalHeight) return null;
-    var rect = img.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
+    // Not getBoundingClientRect: that shrinks while the card is turning
+    var style = getComputedStyle(img);
+    var width = parseFloat(style.width);
+    var height = parseFloat(style.height);
+    if (!width || !height) return null;
     var natRatio = img.naturalWidth / img.naturalHeight;
-    if (rect.width / rect.height > natRatio) {
-      return { width: rect.height * natRatio, height: rect.height };
+    if (width / height > natRatio) {
+      return { width: height * natRatio, height: height };
     }
-    return { width: rect.width, height: rect.width / natRatio };
+    return { width: width, height: width / natRatio };
   }
 
   function showToast(message) {
@@ -47,14 +50,243 @@
     }
   }
 
+  // 61.2 seconds -> "1:02". Rounded up, so it only shows 0:00 at the very end.
+  function formatTime(seconds) {
+    var total = Math.ceil(seconds);
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  // Plays the voiceover behind a Listen button. While it plays, the button's
+  // label counts down the time left; paused, the time left stays. The button
+  // changes as soon as the visitor taps, so a slow connection doesn't look like
+  // a dead button.
+  function createAudioPlayer(button) {
+    var label = button.querySelector('span');
+    var labelText = label.textContent;
+    var audio = null;
+    var playing = false;
+
+    function update() {
+      var started = audio && (playing || audio.currentTime > 0);
+      // The length is unknown until the start of the file has loaded
+      var text = started && isFinite(audio.duration)
+        ? formatTime(audio.duration - audio.currentTime)
+        : labelText;
+      if (label.textContent !== text) label.textContent = text;
+    }
+
+    function setPlaying(value) {
+      playing = value;
+      button.classList.toggle('playing', playing);
+      button.setAttribute('aria-label', playing ? 'Pause audio' : 'Listen to postcard');
+      update();
+    }
+
+    function load(src) {
+      var loaded = new Audio(src);
+      ['loadedmetadata', 'durationchange', 'timeupdate'].forEach(function (name) {
+        loaded.addEventListener(name, function () {
+          if (loaded === audio) update();
+        });
+      });
+      loaded.addEventListener('ended', function () {
+        if (loaded !== audio) return;
+        audio.currentTime = 0; // back to "Listen"
+        setPlaying(false);
+      });
+      loaded.addEventListener('error', function () {
+        if (loaded !== audio) return;
+        audio = null; // the next tap tries again
+        setPlaying(false);
+      });
+      return loaded;
+    }
+
+    return {
+      toggle: function (src) {
+        if (playing) {
+          audio.pause();
+          setPlaying(false);
+          return;
+        }
+        if (!audio) audio = load(src);
+        var current = audio;
+        setPlaying(true);
+        current.play().catch(function (error) {
+          // AbortError: paused again before it had loaded
+          if (current === audio && error.name !== 'AbortError') setPlaying(false);
+        });
+      },
+      stop: function () {
+        if (audio) audio.pause();
+        audio = null;
+        setPlaying(false);
+      }
+    };
+  }
+
   function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // Turn a postcard by swiping (touch) or by holding the mouse button and
+  // dragging. The card follows the pointer and settles on the nearest side.
+  //   area:        element that listens for the gesture
+  //   getCard:     returns the element to rotate, or null to ignore the gesture
+  //   isFlipped:   whether the card currently shows its back
+  //   onFlip:      switches the card to its other side
+  // `area` needs `touch-action: pan-y pinch-zoom`, so the browser keeps vertical
+  // scrolling and zooming while sideways swipes come here.
+  var START_DISTANCE = 8;  // px before a press counts as a drag, not a tap
+  var SCREEN_EDGE = 24;    // px left to the phone's own back swipe
+  var FLIP_SHARE = 0.3;    // share of the card's width that turns it over
+  var FLICK_DISTANCE = 30; // px that are enough for a quick swipe,
+  var FLICK_MS = 250;      // meaning one that is over within this time
+  var SETTLE_MS = 300;
+
+  function addFlipGesture(area, options) {
+    var drag = null;
+    var finishSettling = null;
+
+    area.addEventListener('pointerdown', function (e) {
+      // A second finger must not drop a turn in progress: its end resets the card
+      if (!e.isPrimary || e.button !== 0) return;
+      drag = null;
+      if (e.pointerType !== 'mouse' &&
+          (e.clientX < SCREEN_EDGE || e.clientX > window.innerWidth - SCREEN_EDGE)) return;
+      drag = { id: e.pointerId, target: e.target, x: e.clientX, y: e.clientY, time: e.timeStamp, active: false };
+    });
+
+    area.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+
+      if (!drag.active) {
+        if (Math.abs(dy) > START_DISTANCE && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+        if (Math.abs(dx) <= START_DISTANCE) return;
+        if (finishSettling) finishSettling();
+        drag.card = options.getCard(drag.target, e.pointerType);
+        if (!drag.card) { drag = null; return; }
+        stopFlipHint(true);
+        drag.active = true;
+        drag.width = drag.card.offsetWidth || 1;
+        drag.base = options.isFlipped(drag.card) ? -180 : 0;
+        area.setPointerCapture(e.pointerId);
+      }
+
+      drag.dx = dx;
+      if (!prefersReducedMotion()) {
+        var turn = Math.max(-180, Math.min(180, dx / drag.width * 180));
+        drag.card.style.transition = 'none';
+        drag.card.style.transform = 'rotateY(' + (drag.base + turn) + 'deg)';
+      }
+    });
+
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      drag = null;
+      if (!d.active) return;
+
+      var flick = Math.abs(d.dx) > FLICK_DISTANCE && e.timeStamp - d.time < FLICK_MS;
+      var turned = e.type === 'pointerup' && (Math.abs(d.dx) > d.width * FLIP_SHARE || flick);
+      if (turned) options.onFlip(d.card);
+      if (e.type === 'pointerup') swallowClick();
+      if (prefersReducedMotion()) return; // the stylesheet cross-fades instead
+
+      // Settle in the direction of the drag, then hand over to the CSS class
+      var timer;
+      finishSettling = function () {
+        clearTimeout(timer);
+        finishSettling = null;
+        d.card.style.transition = 'none';
+        d.card.style.transform = '';
+        d.card.offsetHeight; // force reflow, so the hand-over isn't animated
+        d.card.style.transition = '';
+      };
+      d.card.style.transition = 'transform ' + SETTLE_MS + 'ms ease-out';
+      d.card.style.transform = 'rotateY(' + (d.base + (turned ? (d.dx > 0 ? 180 : -180) : 0)) + 'deg)';
+      timer = setTimeout(finishSettling, SETTLE_MS + 20);
+    }
+    area.addEventListener('pointerup', end);
+    area.addEventListener('pointercancel', end);
+
+    // Browsers would otherwise start dragging the image itself
+    area.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  }
+
+  // A small tilt of the open card, together with its Flip button, shows that
+  // there is another side. It plays once, and not at all if the visitor has
+  // already turned a card; that is only remembered until the page is closed or
+  // reloaded, nothing is stored.
+  var HINT_DELAY = 500;
+  var HINT_MS = 1100;
+  var hintDone = false;
+  var hintTimer = null;
+  var hintAnimations = [];
+
+  function showFlipHint(card, button) {
+    stopFlipHint();
+    if (hintDone || prefersReducedMotion() || !card.animate) return;
+    hintTimer = setTimeout(function () {
+      hintDone = true;
+      var timing = { duration: HINT_MS, easing: 'ease-in-out' };
+      hintAnimations = [
+        card.animate([
+          { transform: 'rotateY(0deg)' },
+          { transform: 'rotateY(-14deg)', offset: 0.35 },
+          { transform: 'rotateY(5deg)', offset: 0.7 },
+          { transform: 'rotateY(0deg)' }
+        ], timing),
+        button.animate([
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(-10deg)', offset: 0.35 },
+          { transform: 'rotate(5deg)', offset: 0.7 },
+          { transform: 'rotate(0deg)' }
+        ], timing)
+      ];
+    }, HINT_DELAY);
+  }
+
+  // learned: the visitor turned a card, so the hint has done its job
+  function stopFlipHint(learned) {
+    if (learned) hintDone = true;
+    clearTimeout(hintTimer);
+    hintAnimations.forEach(function (animation) { animation.cancel(); });
+    hintAnimations = [];
+  }
+
+  // Letting go after a drag also fires a click, which would open or close a card
+  function swallowClick() {
+    function stop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(function () { window.removeEventListener('click', stop, { capture: true }); }, 50);
+  }
+
+  // Compact header on scroll (styled for phones only, see main.css). The gap
+  // between the two thresholds stops it flickering around a single point.
+  var header = document.querySelector('.site-header');
+  function updateHeader() {
+    if (window.scrollY > 40) header.classList.add('compact');
+    else if (window.scrollY < 10) header.classList.remove('compact');
+  }
+  if (header) {
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
   }
 
   window.QP = {
     visibleImageSize: visibleImageSize,
     showToast: showToast,
     share: share,
+    createAudioPlayer: createAudioPlayer,
+    addFlipGesture: addFlipGesture,
+    showFlipHint: showFlipHint,
+    stopFlipHint: stopFlipHint,
     prefersReducedMotion: prefersReducedMotion
   };
 })();

@@ -4,7 +4,7 @@ title: About
 permalink: /about/
 ---
 
-<link rel="stylesheet" href="{{ '/assets/css/about.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/about.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 <article class="about-letter">
   <h1 class="visually-hidden">About {{ site.title }}</h1>
