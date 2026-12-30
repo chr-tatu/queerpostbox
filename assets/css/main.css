@@ -272,6 +272,12 @@ body {
   height: 24px;
 }
 
+/* No blue box from the phone's browser while a button or a postcard is pressed */
+button,
+.postcard-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Buttons below a postcard, in the viewer and on the postcard's own page */
 .card-btn {
   display: flex;
@@ -300,6 +306,10 @@ body {
   .card-btn:hover {
     background: var(--color-gray-1);
   }
+}
+
+.card-btn:active {
+  background: var(--color-gray-1);
 }
 
 /* On: the audio is playing or the transcript is open */
