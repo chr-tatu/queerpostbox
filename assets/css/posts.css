@@ -508,6 +508,10 @@
   }
 }
 
+.modal-close-btn:active {
+  background: var(--color-gray-1);
+}
+
 /* Card flip container */
 .modal-postcard-wrapper {
   width: 100%;
