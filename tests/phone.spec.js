@@ -36,6 +36,35 @@ for (const [name, move] of [
   });
 }
 
+test("a tapped button lights up for a moment, Flip until the card has turned", async ({ page }) => {
+  await openCard(page, "Test card 5");
+  const share = viewer(page).getByRole("button", { name: "Share postcard" });
+  const flip = viewer(page).getByRole("button", { name: "Flip postcard" });
+  // How long each button is lit, measured in the page itself
+  await page.evaluate(() => {
+    window.litFor = {};
+    document.querySelectorAll("#postcard-modal .card-btn").forEach((button) => {
+      let since = null;
+      new MutationObserver(() => {
+        const lit = button.classList.contains("lit");
+        if (lit && since === null) since = performance.now();
+        if (lit || since === null) return;
+        window.litFor[button.textContent.trim()] = performance.now() - since;
+        since = null;
+      }).observe(button, { attributes: true, attributeFilter: ["class"] });
+    });
+  });
+  const litFor = (name) => page.evaluate((key) => window.litFor[key] ?? 0, name);
+
+  await share.tap();
+  await expect.poll(() => litFor("Share")).toBeGreaterThan(80);
+  await expect(share).not.toHaveClass(/lit/);
+
+  await flip.tap();
+  await expect.poll(() => litFor("Flip")).toBeGreaterThan(500);
+  await expect(flip).not.toHaveClass(/lit/);
+});
+
 test("a card swiped in the grid turns there and opens on its back", async ({ page }) => {
   const link = page.getByRole("link", { name: "Test card 6" });
   await swipe(page, link, { dx: -150 });

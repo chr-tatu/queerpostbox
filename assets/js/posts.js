@@ -720,6 +720,7 @@ function flipCard() {
   closeReadOverlay();
   isFlipped = !isFlipped;
   cardContainer.classList.toggle('flipped', isFlipped);
+  QP.lightUp(postcardModal.querySelector('.modal-flip-btn'), QP.TURN_MS);
   updateModalButtons();
 }
 
@@ -852,7 +853,8 @@ document.addEventListener('DOMContentLoaded', function() {
       return cardContainer;
     },
     isFlipped: () => isFlipped,
-    onFlip: flipCard
+    onFlip: flipCard,
+    button: postcardModal.querySelector('.modal-flip-btn')
   });
 
   // A press on the moving card ends the cue

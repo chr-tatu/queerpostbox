@@ -303,26 +303,31 @@ button,
   line-height: 1;
   letter-spacing: 0.2px;
   cursor: pointer;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.4s ease;
 }
 
 /* Only with a mouse: on touchscreens the colour would stay after a tap */
 @media (hover: hover) {
-  .card-btn:hover {
+  :is(.card-btn, .modal-close-btn):hover {
     background: var(--color-gray-1);
   }
 }
 
-.card-btn:active {
+:is(.card-btn, .modal-close-btn):active {
   background: var(--color-gray-1);
 }
 
 /* On: the audio is playing or the transcript is open.
-   Hinting: points at Flip for a moment (showFlipHint in shared.js) */
-.card-btn.playing,
-.card-btn.reading,
-.card-btn.hinting {
+   Hinting: points at Flip for a moment (showFlipHint in shared.js).
+   Lit: just tapped, or the card is turning (lightUp in shared.js). It appears at
+   once and fades out with the transition of the button itself. */
+.card-btn:is(.playing, .reading, .hinting, .lit),
+.modal-close-btn.lit {
   box-shadow: inset 0 0 0 2px var(--color-lavender), var(--shadow-card-btn);
+}
+
+:is(.card-btn, .modal-close-btn).lit {
+  transition: background-color 0.2s ease;
 }
 
 .card-btn.playing {

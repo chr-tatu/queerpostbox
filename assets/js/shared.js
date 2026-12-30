@@ -129,12 +129,32 @@
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  // Gives a button the purple border of an active one. After `ms` it fades out
+  // again; without `ms` it stays until the next call.
+  var TAP_LIGHT_MS = 120;
+  var TURN_MS = 600; // the turn of .flipped in posts.css and postcard.css
+  var lightTimers = new WeakMap();
+
+  function lightUp(button, ms) {
+    if (!button) return;
+    clearTimeout(lightTimers.get(button));
+    button.classList.add('lit');
+    if (ms === undefined) return;
+    lightTimers.set(button, setTimeout(function () { button.classList.remove('lit'); }, ms));
+  }
+
+  // Every tap on a postcard's button. Capturing, because some handlers stop the event.
+  document.addEventListener('click', function (e) {
+    lightUp(e.target.closest('.card-btn, .modal-close-btn'), TAP_LIGHT_MS);
+  }, true);
+
   // Turn a postcard by swiping (touch) or by holding the mouse button and
   // dragging. The card follows the pointer and settles on the nearest side.
   //   area:        element that listens for the gesture
   //   getCard:     returns the element to rotate, or null to ignore the gesture
   //   isFlipped:   whether the card currently shows its back
   //   onFlip:      switches the card to its other side
+  //   button:      its Flip button, lit up while the card turns (optional)
   // `area` needs `touch-action: pan-y pinch-zoom`, so the browser keeps vertical
   // scrolling and zooming while sideways swipes come here.
   var START_DISTANCE = 8;  // px before a press counts as a drag, not a tap
@@ -170,6 +190,7 @@
         if (!drag.card) { drag = null; return; }
         stopFlipHint(true);
         drag.active = true;
+        lightUp(options.button);
         drag.width = drag.card.offsetWidth || 1;
         drag.base = options.isFlipped(drag.card) ? -180 : 0;
         area.setPointerCapture(e.pointerId);
@@ -192,6 +213,7 @@
       var flick = Math.abs(d.dx) > FLICK_DISTANCE && e.timeStamp - d.time < FLICK_MS;
       var turned = e.type === 'pointerup' && (Math.abs(d.dx) > d.width * FLIP_SHARE || flick);
       if (turned) options.onFlip(d.card);
+      lightUp(options.button, SETTLE_MS);
       if (e.type === 'pointerup') swallowClick();
       if (prefersReducedMotion()) return; // the stylesheet cross-fades instead
 
@@ -223,14 +245,14 @@
     area.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
 
-  // The open card tilts a little, three times with a pause in between, while its
-  // Flip button has a purple border: there is another side. Both last 5 seconds.
+  // The open card tilts a little, twice with a pause in between, while its Flip
+  // button has a purple border: there is another side. Both last 3 seconds.
   // It plays once per page load, and not at all if the visitor has already turned
   // a card; that is only remembered until the page is closed or reloaded, nothing
   // is stored. With reduced motion only the border shows.
   var HINT_DELAY = 500;
-  var HINT_MS = 5000;
-  var HINT_TILTS = 3;
+  var HINT_MS = 3050;
+  var HINT_TILTS = 2;
   var HINT_TILT_EVERY = 1950; // the last tilt ends as the border goes away
   var hintDone = false;
   var hintTimer = null;
@@ -303,6 +325,8 @@
     share: share,
     createAudioPlayer: createAudioPlayer,
     addFlipGesture: addFlipGesture,
+    lightUp: lightUp,
+    TURN_MS: TURN_MS,
     showFlipHint: showFlipHint,
     stopFlipHint: stopFlipHint,
     prefersReducedMotion: prefersReducedMotion
