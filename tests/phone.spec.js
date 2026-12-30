@@ -77,6 +77,16 @@ test("Reply opens over the postcard and closes back to it", async ({ page }) => 
   await expect(viewer(page)).toHaveClass(/active/);
 });
 
+test("About stays at the same spot when the header shrinks", async ({ page }) => {
+  const about = page.locator(".site-header").getByRole("link", { name: "About" });
+  const before = await about.boundingBox();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator(".site-header")).toHaveClass(/compact/);
+  await expect(page.locator(".logo-subtitle")).toBeHidden();
+  await expect.poll(async () => (await page.locator(".site-header").boundingBox()).height).toBe(50);
+  expect(await about.boundingBox()).toEqual(before);
+});
+
 test("About and the social links stay within reach while scrolling", async ({ page }) => {
   const header = page.locator(".site-header");
   await page.evaluate(() => window.scrollTo(0, 400));

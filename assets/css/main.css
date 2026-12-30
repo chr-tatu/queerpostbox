@@ -439,22 +439,19 @@ button,
     transition: opacity 0.1s ease, visibility 0.1s;
   }
 
-  /* Two rows: About level with "Queer", the icons level with the tagline.
-     The icons are positioned, so they can slide next to About when scrolling. */
+  /* About stays at this spot in the full and the small header. The icons are
+     level with the tagline and slide next to About when scrolling. */
   .header-right {
-    position: relative;
+    position: absolute;
+    top: 9px;
+    right: 8px; /* lines the text and icons up with the page edge */
     display: block;
     margin-top: 0;
-    margin-right: -8px; /* lines the text and icons up with the page edge */
-  }
-
-  .header-nav {
-    transition: transform 0.2s ease;
   }
 
   .header-social {
     position: absolute;
-    top: 52px;
+    top: 59px;
     right: 0;
     transition: top 0.2s ease, right 0.2s ease;
   }
@@ -496,12 +493,8 @@ button,
   }
 
   /* One row: the icons to the left of About, both level with the logo */
-  .site-header.compact .header-nav {
-    transform: translateY(3px);
-  }
-
   .site-header.compact .header-social {
-    top: 3px;
+    top: 0;
     right: calc(100% + 2px);
   }
 
@@ -531,7 +524,6 @@ button,
 
 @media (prefers-reduced-motion: reduce) {
   .site-header,
-  .header-nav,
   .header-social,
   .logo,
   .logo-subtitle {
