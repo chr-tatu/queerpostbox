@@ -223,13 +223,15 @@
     area.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
 
-  // A small tilt of the open card, while its Flip button gets a purple border,
-  // shows that there is another side. It plays once, and not at all if the
-  // visitor has already turned a card; that is only remembered until the page is
-  // closed or reloaded, nothing is stored. With reduced motion only the border shows.
+  // The open card tilts a little, three times with a pause in between, while its
+  // Flip button has a purple border: there is another side. Both last 5 seconds.
+  // It plays once per page load, and not at all if the visitor has already turned
+  // a card; that is only remembered until the page is closed or reloaded, nothing
+  // is stored. With reduced motion only the border shows.
   var HINT_DELAY = 500;
-  var HINT_MS = 1100;
-  var HINT_BORDER_MS = 2000;
+  var HINT_MS = 5000;
+  var HINT_TILTS = 3;
+  var HINT_TILT_EVERY = 1950; // the last tilt ends as the border goes away
   var hintDone = false;
   var hintTimer = null;
   var hintAnimation = null;
@@ -242,14 +244,15 @@
       hintDone = true;
       hintButton = button;
       button.classList.add('hinting');
-      hintTimer = setTimeout(stopFlipHint, HINT_BORDER_MS);
+      hintTimer = setTimeout(stopFlipHint, HINT_MS);
       if (prefersReducedMotion() || !card.animate) return;
       hintAnimation = card.animate([
-        { transform: 'rotateY(0deg)' },
-        { transform: 'rotateY(-14deg)', offset: 0.35 },
-        { transform: 'rotateY(5deg)', offset: 0.7 },
+        { transform: 'rotateY(0deg)', easing: 'ease-in-out' },
+        { transform: 'rotateY(-14deg)', offset: 0.2, easing: 'ease-in-out' },
+        { transform: 'rotateY(5deg)', offset: 0.39, easing: 'ease-in-out' },
+        { transform: 'rotateY(0deg)', offset: 0.56 },
         { transform: 'rotateY(0deg)' }
-      ], { duration: HINT_MS, easing: 'ease-in-out' });
+      ], { duration: HINT_TILT_EVERY, iterations: HINT_TILTS });
     }, HINT_DELAY);
   }
 
