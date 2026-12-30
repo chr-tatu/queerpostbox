@@ -1,6 +1,7 @@
 ---
 layout: default
 title: About
+description: Why I started Queer Postbox, a collection of queer stories on postcards from around the world, and how you can take part.
 permalink: /about/
 ---
 
