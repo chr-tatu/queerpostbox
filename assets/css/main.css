@@ -358,16 +358,29 @@ body {
     transition: transform 0.2s ease;
   }
 
-  /* Two rows: About level with "Queer", the icons level with the tagline */
+  .logo-subtitle {
+    white-space: nowrap;
+    transition: opacity 0.1s ease, visibility 0.1s;
+  }
+
+  /* Two rows: About level with "Queer", the icons level with the tagline.
+     The icons are positioned, so they can slide next to About when scrolling. */
   .header-right {
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0;
-    height: 84px;
+    position: relative;
+    display: block;
     margin-top: 0;
     margin-right: -8px; /* lines the text and icons up with the page edge */
-    transition: height 0.2s ease;
+  }
+
+  .header-nav {
+    transition: transform 0.2s ease;
+  }
+
+  .header-social {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    transition: top 0.2s ease, right 0.2s ease;
   }
 
   .header-link {
@@ -390,18 +403,30 @@ body {
   /* Smaller header once the page is scrolled (class set in shared.js).
      height + margin-bottom must stay 110px in total, so the page doesn't jump. */
   .site-header.compact {
-    height: 72px;
-    margin-bottom: 38px;
+    height: 50px;
+    margin-bottom: 60px;
     padding: 6px 16px;
   }
 
-  /* Puts the bottom of the icons on the tagline's baseline */
-  .site-header.compact .header-right {
-    height: 66px;
+  .site-header.compact .logo {
+    transform: scale(0.7);
   }
 
-  .site-header.compact .logo {
-    transform: scale(0.8);
+  /* Out of the flow, so the logo link doesn't reach over the postcards below */
+  .site-header.compact .logo-subtitle {
+    position: absolute;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* One row: the icons to the left of About, both level with the logo */
+  .site-header.compact .header-nav {
+    transform: translateY(3px);
+  }
+
+  .site-header.compact .header-social {
+    top: 3px;
+    right: calc(100% + 2px);
   }
 
   .site-footer {
@@ -414,12 +439,18 @@ body {
   .social-link {
     width: 28px;
   }
+
+  .site-header.compact .header-social {
+    right: calc(100% - 2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .site-header,
-  .header-right,
-  .logo {
+  .header-nav,
+  .header-social,
+  .logo,
+  .logo-subtitle {
     transition: none;
   }
 }
