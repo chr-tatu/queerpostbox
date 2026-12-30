@@ -309,12 +309,7 @@ body {
 }
 
 .card-btn.playing {
-  animation: pulse-glow 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  font-variant-numeric: tabular-nums; /* the countdown keeps its width */
 }
 
 .card-btn-icon {

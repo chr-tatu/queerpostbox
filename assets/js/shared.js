@@ -50,21 +50,49 @@
     }
   }
 
-  // Plays the voiceover behind a Listen button. onChange(playing) runs as soon as
-  // the visitor taps, so a slow connection doesn't look like a dead button.
-  function createAudioPlayer(onChange) {
+  // 61.2 seconds -> "1:02". Rounded up, so it only shows 0:00 at the very end.
+  function formatTime(seconds) {
+    var total = Math.ceil(seconds);
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  // Plays the voiceover behind a Listen button. While it plays, the button's
+  // label counts down the time left; paused, the time left stays. The button
+  // changes as soon as the visitor taps, so a slow connection doesn't look like
+  // a dead button.
+  function createAudioPlayer(button) {
+    var label = button.querySelector('span');
+    var labelText = label.textContent;
     var audio = null;
     var playing = false;
 
+    function update() {
+      var started = audio && (playing || audio.currentTime > 0);
+      // The length is unknown until the start of the file has loaded
+      var text = started && isFinite(audio.duration)
+        ? formatTime(audio.duration - audio.currentTime)
+        : labelText;
+      if (label.textContent !== text) label.textContent = text;
+    }
+
     function setPlaying(value) {
       playing = value;
-      onChange(value);
+      button.classList.toggle('playing', playing);
+      button.setAttribute('aria-label', playing ? 'Pause audio' : 'Listen to postcard');
+      update();
     }
 
     function load(src) {
       var loaded = new Audio(src);
+      ['loadedmetadata', 'durationchange', 'timeupdate'].forEach(function (name) {
+        loaded.addEventListener(name, function () {
+          if (loaded === audio) update();
+        });
+      });
       loaded.addEventListener('ended', function () {
-        if (loaded === audio) setPlaying(false);
+        if (loaded !== audio) return;
+        audio.currentTime = 0; // back to "Listen"
+        setPlaying(false);
       });
       loaded.addEventListener('error', function () {
         if (loaded !== audio) return;

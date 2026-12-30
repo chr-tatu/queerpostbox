@@ -672,17 +672,6 @@ function closeReadOverlay() {
   readBtn.setAttribute('aria-label', 'Read transcript');
 }
 
-function updateListenButtonState(isAudioPlaying) {
-  const listenBtn = postcardModal.querySelector('.modal-listen-btn');
-  if (isAudioPlaying) {
-    listenBtn.classList.add('playing');
-    listenBtn.setAttribute('aria-label', 'Stop audio');
-  } else {
-    listenBtn.classList.remove('playing');
-    listenBtn.setAttribute('aria-label', 'Listen to postcard');
-  }
-}
-
 function sharePostcard() {
   if (!currentPostcard) return;
   QP.share(window.location.origin + currentPostcard.dataset.permalink,
@@ -708,7 +697,7 @@ document.addEventListener('DOMContentLoaded', function() {
   frontImg = postcardModal.querySelector('.modal-front-img');
   backImg = postcardModal.querySelector('.modal-back-img');
   numberEl = postcardModal.querySelector('.modal-postcard-number');
-  audioPlayer = QP.createAudioPlayer(updateListenButtonState);
+  audioPlayer = QP.createAudioPlayer(postcardModal.querySelector('.modal-listen-btn'));
 
   postcardItems = document.querySelectorAll('.postcard-item');
 
