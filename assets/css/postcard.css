@@ -189,42 +189,19 @@
 /* Action buttons */
 .postcard-viewer-actions {
   display: flex;
+  gap: var(--gap-card-btn);
   justify-content: space-between;
   align-items: flex-start;
   align-self: center;
   width: var(--img-width, 100%);
-  margin-top: 24px;
+  min-width: min-content; /* a narrow portrait card must not squash the buttons */
+  margin-top: 18px;
 }
 
-.postcard-viewer-accessibility {
-  display: flex;
-  gap: 16px;
-}
-
+.postcard-viewer-accessibility,
 .postcard-viewer-right-btns {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.postcard-viewer-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.postcard-viewer-btn:hover {
-  transform: translateY(-2px);
-}
-
-.postcard-viewer-icon {
-  width: var(--size-icon-action);
-  height: auto;
+  gap: var(--gap-card-btn);
 }
 
 /* Read overlay */
@@ -268,10 +245,6 @@
 
 .postcard-read-text p {
   margin: 0;
-}
-
-.postcard-read-btn.reading .postcard-viewer-icon {
-  filter: drop-shadow(0 0 6px rgba(195, 177, 225, 0.7));
 }
 
 /* Responsive */

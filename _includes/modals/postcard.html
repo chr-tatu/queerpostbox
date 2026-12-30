@@ -25,27 +25,29 @@
     </div>
     <div class="modal-bottom-section">
       <div class="modal-accessibility-btns">
-        <button class="modal-action-btn modal-listen-btn" style="display:none" aria-label="Listen to postcard">
-          <img src="{{ '/assets/icons/speaker.svg' | relative_url }}" alt="" class="modal-action-icon">
+        <button class="card-btn modal-listen-btn" style="display:none" aria-label="Listen to postcard">
+          <img src="{{ '/assets/icons/action-listen.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+          <span>Listen</span>
         </button>
-        <button class="modal-action-btn modal-read-btn" style="display:none" aria-label="Read transcript">
-          <img src="{{ '/assets/icons/transcript.svg' | relative_url }}" alt="" class="modal-action-icon">
+        <button class="card-btn modal-read-btn" style="display:none" aria-label="Read transcript">
+          <img src="{{ '/assets/icons/action-read.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+          <span>Read</span>
         </button>
       </div>
+      <button class="card-btn modal-reply-btn" aria-label="Reply to this postcard">
+        <img src="{{ '/assets/icons/action-reply.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+        <span>Reply</span>
+      </button>
       <div class="modal-right-btns">
-        <button class="modal-action-btn modal-share-btn" aria-label="Share postcard">
-          <img src="{{ '/assets/icons/share.svg' | relative_url }}" alt="" class="modal-action-icon">
+        <button class="card-btn modal-share-btn" aria-label="Share postcard">
+          <img src="{{ '/assets/icons/action-share.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+          <span>Share</span>
         </button>
-        <button class="modal-action-btn modal-flip-btn" aria-label="Flip postcard">
-          <img src="{{ '/assets/icons/flip.svg' | relative_url }}" alt="" class="modal-action-icon">
+        <button class="card-btn modal-flip-btn" aria-label="Flip postcard">
+          <img src="{{ '/assets/icons/action-flip.svg' | relative_url }}" alt="" class="card-btn-icon" width="48" height="48">
+          <span>Flip</span>
         </button>
       </div>
     </div>
-    <button class="modal-arrow-down" aria-label="Reply to this postcard">
-      <span>Reply</span>
-      <svg width="32" height="16" viewBox="0 0 32 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M4 4L16 12L28 4" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
   </div>
 </div>
