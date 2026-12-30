@@ -15,7 +15,7 @@
 }
 
 .privacy-page .privacy-updated {
-  margin: 8px 0 40px;
+  margin: 8px 0 24px;
   font-family: var(--font-display);
   font-weight: 500;
   font-size: 14px;
@@ -41,6 +41,22 @@
   color: var(--color-gray-5);
 }
 
+.privacy-page .privacy-status {
+  margin-bottom: 32px;
+}
+
+.privacy-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--color-lavender-dark);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-white);
+}
+
 .privacy-page p + h2 {
   margin-top: 32px;
 }
@@ -64,10 +80,6 @@
 
   .privacy-page h1 {
     font-size: 28px;
-  }
-
-  .privacy-page .privacy-updated {
-    margin-bottom: 32px;
   }
 
   .privacy-page h2 {

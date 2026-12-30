@@ -14,6 +14,8 @@ last_updated: 2026-12-30
 Last updated: {{ page.last_updated | date: "%B %d, %Y" }}
 {: .privacy-updated}
 
+<p class="privacy-status"><span class="privacy-tag">In development</span> Queer Postbox hasn’t launched yet. This website is only online for testing while it is being built.</p>
+
 ## Who is responsible
 
 Queer Postbox is a private project run by Christian in Berlin, Germany. You can reach me at [{{ site.social.email }}](mailto:{{ site.social.email }}).
