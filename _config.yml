@@ -100,6 +100,9 @@ exclude:
   - .stylelintrc.json
   - lefthook.yml
   - scripts/
+  - tests/
+  - test-results/
+  - playwright.config.js
   - mise.toml
   - .claude/
   - .github/

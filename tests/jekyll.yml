@@ -1,0 +1,9 @@
+# Used on top of _config.yml for the browser tests: builds the site with the
+# postcards in tests/fixtures/_posts instead of the real ones, so adding or
+# removing real postcards never breaks a test.
+collections_dir: tests/fixtures
+# Replaces the list in _config.yml, which leaves out tests/
+exclude:
+  - README.md
+  - scripts/
+  - test-results/

@@ -13,3 +13,7 @@ node_modules/
 # Made by `npm run images` during the build
 assets/optimized/
 _data/images.json
+
+# Browser tests
+_site_test
+test-results/

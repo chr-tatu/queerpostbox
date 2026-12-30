@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "images": "node scripts/optimize-images.mjs"
+    "images": "node scripts/optimize-images.mjs",
+    "lint": "eslint . && stylelint \"assets/css/*.css\"",
+    "test": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9",
+    "@playwright/test": "1.63.0",
     "eslint": "^9",
     "globals": "^15",
     "sharp": "^0.35.6",
