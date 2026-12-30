@@ -296,7 +296,9 @@ function scheduleSwipeCue(delay) {
 function initSwipeCue() {
   const cameFromSite = document.referrer.startsWith(window.location.origin + '/');
   const navigation = performance.getEntriesByType('navigation')[0];
-  if (cameFromSite || (navigation && navigation.type === 'back_forward')) {
+  const type = navigation ? navigation.type : 'navigate';
+  // A reload keeps the old referrer, but counts as a new start
+  if (type === 'back_forward' || (cameFromSite && type !== 'reload')) {
     cueDone = true;
     return;
   }
