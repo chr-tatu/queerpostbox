@@ -393,6 +393,34 @@
   }
 }
 
+/* "Swipe to flip" on one card, shown once (showSwipeCue in posts.js) */
+.swipe-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 99px;
+  background: var(--color-white);
+  color: var(--color-black);
+  box-shadow: var(--shadow-card-btn);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.swipe-cue.visible {
+  opacity: 1;
+}
+
 .postcard-placeholder {
   background: var(--color-light-2);
   height: 200px;

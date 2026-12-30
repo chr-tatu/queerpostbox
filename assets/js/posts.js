@@ -272,8 +272,122 @@ function resetGridCard(item) {
   card.style.transition = '';
 }
 
+// ==================
+// Swipe cue in the grid
+// ==================
+// One card moves a little under a "Swipe to flip" label. It plays once per page
+// load, on the first card that is fully in view. Nothing is stored for this:
+// visitors who come back to the grid from another page of the site are
+// recognised by the referrer and don't see it again.
+const CUE_DELAY = 1000;       // after the page has loaded
+const CUE_SCROLL_PAUSE = 600; // after scrolling, so it doesn't play unseen
+const CUE_MOVE_MS = 2600;
+const CUE_VISIBLE_MS = 5000;
+let cueDone = false;
+let cueTimer = null;
+let cueLabel = null;
+let cueAnimations = [];
+
+function scheduleSwipeCue(delay) {
+  clearTimeout(cueTimer);
+  if (!cueDone) cueTimer = setTimeout(showSwipeCue, delay);
+}
+
+function initSwipeCue() {
+  const cameFromSite = document.referrer.startsWith(window.location.origin + '/');
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const type = navigation ? navigation.type : 'navigate';
+  // A reload keeps the old referrer, but counts as a new start
+  if (type === 'back_forward' || (cameFromSite && type !== 'reload')) {
+    cueDone = true;
+    return;
+  }
+  scheduleSwipeCue(CUE_DELAY);
+  window.addEventListener('scroll', function onScroll() {
+    if (cueDone) window.removeEventListener('scroll', onScroll);
+    else scheduleSwipeCue(CUE_SCROLL_PAUSE);
+  }, { passive: true });
+}
+
+// The first card with a back that is fully in view and clear of the Send button
+function findCueCard() {
+  const top = document.querySelector('.site-header').getBoundingClientRect().bottom;
+  const send = document.querySelector('.send-postcard-btn').getBoundingClientRect();
+  return Array.from(postcardItems).find(item => {
+    const img = item.querySelector('.postcard-image');
+    if (!img || !img.dataset.back) return false;
+    const r = item.getBoundingClientRect();
+    return r.height > 0 && r.top >= top && r.bottom <= window.innerHeight &&
+      (r.bottom <= send.top || r.left >= send.right);
+  });
+}
+
+function showSwipeCue() {
+  // No fitting card yet: the next scroll tries again
+  const item = findCueCard();
+  if (!item) return;
+  const img = item.querySelector('.postcard-image');
+  if (!img.complete) {
+    scheduleSwipeCue(CUE_SCROLL_PAUSE);
+    return;
+  }
+
+  cueDone = true;
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  cueLabel = document.createElement('span');
+  cueLabel.className = 'swipe-cue';
+  cueLabel.setAttribute('aria-hidden', 'true'); // useless without sight of the card
+  cueLabel.innerHTML = `
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6h20M6 3 3 6l3 3M20 3l3 3-3 3"/>
+      <path d="M11 18.5v-6.3a1.6 1.6 0 0 1 3.2 0v4.3l4 .9a2 2 0 0 1 1.6 2.2l-.5 3.9h-7.5L8 19.2a1.5 1.5 0 0 1 2.2-2z"/>
+    </svg>`;
+  cueLabel.append(touch ? 'Swipe to flip' : 'Drag to flip');
+  item.append(cueLabel);
+  cueLabel.offsetHeight; // force reflow, so the label fades in
+  cueLabel.classList.add('visible');
+  cueTimer = setTimeout(stopSwipeCue, CUE_VISIBLE_MS);
+
+  if (QP.prefersReducedMotion() || !img.animate) return;
+  const move = (el, frames) => el.animate(
+    frames.map(frame => ({ easing: 'ease-in-out', ...frame })), CUE_MOVE_MS);
+  cueAnimations = [
+    move(img, [
+      { transform: 'rotateY(0deg)' },
+      { transform: 'rotateY(0deg)', offset: 0.15 },
+      { transform: 'rotateY(-22deg)', offset: 0.4 },
+      { transform: 'rotateY(14deg)', offset: 0.7 },
+      { transform: 'rotateY(0deg)', offset: 0.9 },
+      { transform: 'rotateY(0deg)' }
+    ]),
+    move(cueLabel, [
+      { transform: 'translateX(-50%)' },
+      { transform: 'translateX(-50%)', offset: 0.15 },
+      { transform: 'translateX(calc(-50% - 22px))', offset: 0.4 },
+      { transform: 'translateX(calc(-50% + 14px))', offset: 0.7 },
+      { transform: 'translateX(-50%)', offset: 0.9 },
+      { transform: 'translateX(-50%)' }
+    ])
+  ];
+}
+
+// Also called when a visitor turns or opens a card before the cue has played:
+// then it isn't needed any more
+function stopSwipeCue() {
+  cueDone = true;
+  clearTimeout(cueTimer);
+  cueAnimations.forEach(animation => animation.cancel());
+  cueAnimations = [];
+  if (!cueLabel) return;
+  const label = cueLabel;
+  cueLabel = null;
+  label.classList.remove('visible');
+  setTimeout(() => label.remove(), 400); // after the fade-out
+}
+
 function openModal(postcardElement, skipAnimation, fromPopstate) {
   if (!showPostcard(postcardElement)) return;
+  stopSwipeCue();
 
   // A card that was turned in the grid opens on its back
   const startOnBack = isGridCardFlipped(postcardElement);
@@ -719,7 +833,9 @@ document.addEventListener('DOMContentLoaded', function() {
   QP.addFlipGesture(document.getElementById('postcard-grid'), {
     getCard: target => {
       const item = target.closest('.postcard-item');
-      return item && getGridFlipCard(item);
+      if (!item) return null;
+      stopSwipeCue();
+      return getGridFlipCard(item);
     },
     isFlipped: card => card.classList.contains('flipped'),
     onFlip: card => card.classList.toggle('flipped')
@@ -733,6 +849,11 @@ document.addEventListener('DOMContentLoaded', function() {
     },
     isFlipped: () => isFlipped,
     onFlip: flipCard
+  });
+
+  // A press on the moving card ends the cue
+  document.getElementById('postcard-grid').addEventListener('pointerdown', e => {
+    if (cueLabel && cueLabel.parentNode.contains(e.target)) stopSwipeCue();
   });
 
   // Flip button
@@ -833,6 +954,8 @@ document.addEventListener('DOMContentLoaded', function() {
   if (hash) {
     openModalBySlug(hash);
   }
+
+  if (!cueDone) initSwipeCue();
 
   // Listen button — toggle audio playback
   postcardModal.querySelector('.modal-listen-btn').addEventListener('click', function(e) {
