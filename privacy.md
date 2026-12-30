@@ -2,7 +2,7 @@
 layout: default
 title: Privacy Policy
 permalink: /privacy/
-last_updated: 2026-12-17
+last_updated: 2026-12-30
 ---
 
 # Privacy Policy
@@ -12,6 +12,8 @@ last_updated: 2026-12-17
 ## What we collect
 
 Queer Postbox does not use cookies, tracking scripts, or analytics. We do not collect personal data from visitors browsing this site.
+
+To mark postcards added since your last visit as "New!", your browser remembers which postcards were on the site and when you last opened the postcard overview (in its local storage, not in a cookie). This stays on your device and is never sent to us or anyone else. You can remove it at any time by clearing this site's data in your browser.
 
 ## Postcards
 

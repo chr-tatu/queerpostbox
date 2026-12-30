@@ -102,6 +102,42 @@ function clearFilter() {
 }
 
 // ==================
+// "New!" labels
+// ==================
+// Marks the postcards added since this visitor's previous visit. Only the
+// visitor's own browser remembers which postcards were there (see privacy.md);
+// nothing is sent anywhere. Compares postcards rather than dates, because a
+// postcard can be published later than the date written on it.
+const VISIT_KEY = 'qp-visit';
+const VISIT_GAP_MS = 30 * 60 * 1000; // a reload sooner than this is the same visit
+
+function showNewBadges() {
+  const current = Array.from(postcardItems, item => item.dataset.slug);
+  const now = Date.now();
+  let visit = null;
+  try {
+    visit = JSON.parse(localStorage.getItem(VISIT_KEY));
+  } catch {} // storage blocked or unreadable: treat as a first visit
+
+  let known = current; // first visit: nothing is new
+  if (visit && Array.isArray(visit.known) && Array.isArray(visit.seen)) {
+    known = now - visit.time > VISIT_GAP_MS ? visit.seen : visit.known;
+  }
+  try {
+    localStorage.setItem(VISIT_KEY, JSON.stringify({ time: now, known, seen: current }));
+  } catch {}
+
+  const newItems = Array.from(postcardItems).filter(item => !known.includes(item.dataset.slug));
+  if (newItems.length === postcardItems.length) return; // a label on every card says nothing
+  newItems.forEach(item => {
+    const badge = document.createElement('div');
+    badge.className = 'new-badge';
+    badge.innerHTML = '<span>New!</span>';
+    item.prepend(badge);
+  });
+}
+
+// ==================
 // Modal Helpers
 // ==================
 // Everything outside the topmost open dialog is made inert, so keyboard and
@@ -768,6 +804,7 @@ document.addEventListener('DOMContentLoaded', function() {
   postcardItems = document.querySelectorAll('.postcard-item');
 
   initFilters();
+  showNewBadges();
 
   // Delegated click handler for postcard grid
   document.getElementById('postcard-grid').addEventListener('click', function(e) {
