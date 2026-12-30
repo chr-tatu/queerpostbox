@@ -212,6 +212,13 @@
     area.addEventListener('pointerup', end);
     area.addEventListener('pointercancel', end);
 
+    // Keep the browser from treating the swipe as a scroll as well: it would go on
+    // coasting after the finger lifts, and the next tap would only stop that
+    // instead of pressing the button. Runs after the pointermove above.
+    area.addEventListener('touchmove', function (e) {
+      if (drag && drag.active && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
     // Browsers would otherwise start dragging the image itself
     area.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
@@ -257,14 +264,23 @@
     hintAnimations = [];
   }
 
-  // Letting go after a drag also fires a click, which would open or close a card
+  // Letting go after a drag also fires a click, which would open or close a card.
+  // A new press ends this at once: on a busy phone the timer can run late, and
+  // would then swallow the visitor's next tap.
   function swallowClick() {
     function stop(e) {
       e.preventDefault();
       e.stopPropagation();
+      done();
     }
-    window.addEventListener('click', stop, { capture: true, once: true });
-    setTimeout(function () { window.removeEventListener('click', stop, { capture: true }); }, 50);
+    function done() {
+      clearTimeout(timer);
+      window.removeEventListener('click', stop, { capture: true });
+      window.removeEventListener('pointerdown', done, { capture: true });
+    }
+    var timer = setTimeout(done, 50);
+    window.addEventListener('click', stop, { capture: true });
+    window.addEventListener('pointerdown', done, { capture: true });
   }
 
   // Compact header on scroll (styled for phones only, see main.css). The gap
