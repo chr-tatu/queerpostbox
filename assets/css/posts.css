@@ -689,6 +689,13 @@
   display: flex;
 }
 
+/* Same blur as behind an open postcard. The reply window opens on top of a
+   postcard, so its background is blurred already. */
+#send-modal {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 /* No Send button behind an open postcard or window */
 body:has(:is(.modal-overlay, .reply-overlay).active) .send-postcard-btn {
   visibility: hidden;
