@@ -581,11 +581,10 @@
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
 }
 
-/* Buttons below the card (.card-btn in main.css). Reply stays centred,
-   whichever buttons are showing on the left. */
+/* Buttons below the card (.card-btn in main.css) */
 .modal-bottom-section {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   gap: var(--gap-card-btn);
   width: var(--img-width, 100%);
   min-width: min-content; /* a narrow portrait card must not squash the buttons */
@@ -598,8 +597,9 @@
   gap: var(--gap-card-btn);
 }
 
+/* Stays on the right when nothing is showing on the left */
 .modal-right-btns {
-  justify-content: flex-end;
+  margin-left: auto;
 }
 
 /* Listen button playing state */
