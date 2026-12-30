@@ -38,10 +38,6 @@ include_modals: true
     {% assign post_index = 0 %}
     {% for post in site.posts %}
       {% assign post_index = post_index | plus: 1 %}
-      {% assign is_new = false %}
-      {% if post_index <= 3 %}
-        {% assign is_new = true %}
-      {% endif %}
       {% comment %}Oldest postcard is #1; `number:` in front matter pins it (same rule as _layouts/postcard.html){% endcomment %}
       {% assign post_number = total_posts | minus: post_index | plus: 1 %}
       {% if post.number %}{% assign post_number = post.number %}{% endif %}
@@ -56,11 +52,6 @@ include_modals: true
            data-content="{{ post.content | strip_html | escape_once }}"
            data-number="{{ post_number }}"
            {% if post.audio %}data-audio="{{ post.audio | relative_url }}"{% endif %}>
-        {% if is_new %}
-          <div class="new-badge">
-            <span>New!</span>
-          </div>
-        {% endif %}
         <button type="button" class="postcard-link" aria-haspopup="dialog" aria-label="Open postcard #{{ post_number }}: {{ post.title | escape }}">
           {% if post.image-front %}
             <img src="{{ post.image-front | relative_url }}"

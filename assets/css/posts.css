@@ -376,10 +376,6 @@
   transform: rotateY(-180deg);
 }
 
-.shows-back .new-badge {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .grid-flip,
   .grid-flip.flipped,
@@ -405,35 +401,6 @@
   justify-content: center;
   color: var(--color-gray-3);
   font-family: var(--font-display);
-}
-
-/* "New!" badge */
-.new-badge {
-  transition: opacity 0.2s ease;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 81px;
-  height: 81px;
-  overflow: hidden;
-  z-index: var(--z-postcard-hover);
-  pointer-events: none;
-}
-
-.new-badge span {
-  display: block;
-  position: absolute;
-  top: 18px;
-  left: -12px;
-  width: 100px;
-  text-align: center;
-  transform: rotate(-45deg);
-  background: var(--color-lavender-dark);
-  color: var(--color-white);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-  padding: 4px 0;
 }
 
 /* Hidden items for filtering */

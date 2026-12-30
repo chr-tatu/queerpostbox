@@ -269,7 +269,6 @@ function resetGridCard(item) {
   if (!card) return;
   card.style.transition = 'none';
   card.classList.remove('flipped');
-  item.classList.remove('shows-back');
   card.offsetHeight; // force reflow
   card.style.transition = '';
 }
@@ -782,10 +781,7 @@ document.addEventListener('DOMContentLoaded', function() {
       return item && getGridFlipCard(item);
     },
     isFlipped: card => card.classList.contains('flipped'),
-    onFlip: card => {
-      const flipped = card.classList.toggle('flipped');
-      card.closest('.postcard-item').classList.toggle('shows-back', flipped);
-    }
+    onFlip: card => card.classList.toggle('flipped')
   });
   QP.addFlipGesture(cardContainer, {
     getCard: (target, pointerType) => {
