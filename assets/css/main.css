@@ -110,7 +110,11 @@
   --sticky-top-sidebar: 140px;
 
   /* Button & icon sizing — desktop */
-  --size-icon-action: 72px;
+  --size-icon-action: 45px;
+  --width-card-btn: 76px;
+  --gap-card-btn: 16px;
+  --font-size-card-btn: 15px;
+  --shadow-card-btn: 0 2px 10px rgba(40, 36, 58, 0.22);
   --size-icon-send-w: 52px;
   --size-icon-send-h: 36px;
   --font-size-send-label: 16px;
@@ -268,6 +272,47 @@ body {
   height: 24px;
 }
 
+/* Buttons below a postcard, in the viewer and on the postcard's own page */
+.card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: var(--width-card-btn);
+  flex-shrink: 0;
+  padding: 5px 0 10px;
+  background: var(--color-white);
+  border: none;
+  border-radius: 18px;
+  box-shadow: var(--shadow-card-btn);
+  color: var(--color-black);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--font-size-card-btn);
+  line-height: 1;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Only with a mouse: on touchscreens the colour would stay after a tap */
+@media (hover: hover) {
+  .card-btn:hover {
+    background: var(--color-gray-1);
+  }
+}
+
+/* On: the audio is playing or the transcript is open */
+.card-btn.playing,
+.card-btn.reading {
+  box-shadow: 0 0 0 2px var(--color-lavender), var(--shadow-card-btn);
+}
+
+.card-btn-icon {
+  width: var(--size-icon-action);
+  height: var(--size-icon-action);
+}
+
 /* Page content
    NOTE: Do not add isolation, z-index, or transforms here —
    modals must be able to layer above the sticky header */
@@ -328,7 +373,10 @@ body {
     --offset-logo-lines-left: 104px;
     --width-sidebar: 180px;
     --sticky-top-sidebar: 130px;
-    --size-icon-action: 56px;
+    --size-icon-action: 40px;
+    --width-card-btn: 70px;
+    --gap-card-btn: 12px;
+    --font-size-card-btn: 14px;
     --size-icon-send-w: 44px;
     --size-icon-send-h: 30px;
     --font-size-send-label: 14px;
@@ -350,7 +398,10 @@ body {
     --offset-logo-lines-left: 104px;
     --width-sidebar: 148px;
     --sticky-top-sidebar: 110px;
-    --size-icon-action: 46px;
+    --size-icon-action: 34px;
+    --width-card-btn: 62px;
+    --gap-card-btn: 8px;
+    --font-size-card-btn: 13px;
     --size-icon-send-w: 36px;
     --size-icon-send-h: 25px;
     --font-size-send-label: 13px;
@@ -440,6 +491,14 @@ body {
 
   .site-footer {
     padding: 32px 16px;
+  }
+}
+
+/* Narrow phones: all five buttons below a postcard fit in one row */
+@media (max-width: 374px) {
+  :root {
+    --width-card-btn: 54px;
+    --gap-card-btn: 6px;
   }
 }
 

@@ -808,8 +808,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
   postcardModal.querySelector('.modal-close-btn').addEventListener('click', function() { closeModal(); });
 
-  // Arrow down → reply
-  postcardModal.querySelector('.modal-arrow-down').addEventListener('click', function(e) {
+  // Reply button
+  postcardModal.querySelector('.modal-reply-btn').addEventListener('click', function(e) {
     e.stopPropagation();
     setModalActive(replyModal, true);
   });
